@@ -12,7 +12,7 @@ use crate::{
 };
 use hashbrown::{Equivalent, HashMap};
 use oxrdf::{Term, Variable};
-use oxsdatatypes::DayTimeDuration;
+use oxsdatatypes::{DayTimeDuration, Decimal, Double, Float, Integer};
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use spargebra::term::{GroundTerm, NamedNodePattern, TermPattern};
 use spargebra::vocab::sparql;
@@ -1019,6 +1019,19 @@ impl<'a, D: IncrementalQueryableDataset<'a>> SimpleIncrementalEvaluator<'a, D> {
                             count: 0,
                         })
                     }
+                } else if *name == sparql::AGG_SUM || *name == sparql::AGG_AVG {
+                    let evaluator = self.evaluator.expression_evaluator(
+                        expr,
+                        encoded_variables,
+                        stat_children,
+                    )?;
+                    let is_distinct = *distinct;
+                    let average = *name == sparql::AGG_AVG;
+                    Box::new(move || AccumulatorWrapper::NumericExpression {
+                        evaluator: Rc::clone(&evaluator),
+                        accumulator: Box::new(NumericAccumulator::new(is_distinct)),
+                        average,
+                    })
                 } else {
                     return Err(QueryEvaluationError::Unexpected(Box::new(
                         std::io::Error::new(
@@ -1155,10 +1168,6 @@ impl<'a, D: IncrementalQueryableDataset<'a>> IncrementalSelectDriver<'a, D> {
 
 type AccumulatorBuilder<'a, T> = Box<dyn Fn() -> AccumulatorWrapper<'a, T> + 'a>;
 
-#[expect(
-    clippy::enum_variant_names,
-    reason = "COUNT variants mirror the batch accumulator wrapper"
-)]
 enum AccumulatorWrapper<'a, T> {
     CountTuple {
         count: u64,
@@ -1181,6 +1190,11 @@ enum AccumulatorWrapper<'a, T> {
     CountDistinctExpression {
         counts: FxHashMap<ExpressionTerm, u64>,
         evaluator: ExpressionEvaluator<'a, InternalTuple<T>, ExpressionTerm, QueryEvaluationError>,
+    },
+    NumericExpression {
+        evaluator: ExpressionEvaluator<'a, InternalTuple<T>, ExpressionTerm, QueryEvaluationError>,
+        accumulator: Box<NumericAccumulator>,
+        average: bool,
     },
 }
 
@@ -1215,6 +1229,15 @@ impl<T: Clone + Eq + Hash> AccumulatorWrapper<'_, T> {
                     update_distinct_count(counts, value, kind)?;
                 }
             }
+            Self::NumericExpression {
+                evaluator,
+                accumulator,
+                ..
+            } => {
+                if let Some(value) = evaluator(tuple)? {
+                    accumulator.accumulate(value, kind)?;
+                }
+            }
         }
         Ok(())
     }
@@ -1227,6 +1250,13 @@ impl<T: Clone + Eq + Hash> AccumulatorWrapper<'_, T> {
             Self::CountDistinctTuple { counts } => i64::try_from(counts.len()),
             Self::CountDistinctInternal { counts, .. } => i64::try_from(counts.len()),
             Self::CountDistinctExpression { counts, .. } => i64::try_from(counts.len()),
+            Self::NumericExpression {
+                accumulator,
+                average,
+                ..
+            } => {
+                return accumulator.finish(*average);
+            }
         };
         Some(ExpressionTerm::IntegerLiteral(count.ok()?.into()))
     }
@@ -1248,9 +1278,13 @@ fn update_distinct_count<T: Eq + Hash>(
     counts: &mut FxHashMap<T, u64>,
     value: T,
     kind: DeltaKind,
-) -> Result<(), QueryEvaluationError> {
+) -> Result<bool, QueryEvaluationError> {
     match kind {
-        DeltaKind::Addition => *counts.entry(value).or_default() += 1,
+        DeltaKind::Addition => {
+            let count = counts.entry(value).or_default();
+            *count += 1;
+            Ok(*count == 1)
+        }
         DeltaKind::Deletion => {
             let Entry::Occupied(mut entry) = counts.entry(value) else {
                 return Err(non_existing_tuple_deleted());
@@ -1258,10 +1292,77 @@ fn update_distinct_count<T: Eq + Hash>(
             *entry.get_mut() -= 1;
             if *entry.get() == 0 {
                 entry.remove();
+                Ok(true)
+            } else {
+                Ok(false)
             }
         }
     }
-    Ok(())
+}
+
+#[derive(Default)]
+struct NumericAccumulator {
+    sum: Double,
+    // Promotion order: integer, decimal, float, double. Their sum is AVG's denominator.
+    datatype_counts: [u64; 4],
+    distinct: Option<FxHashMap<ExpressionTerm, u64>>,
+}
+
+impl NumericAccumulator {
+    fn new(distinct: bool) -> Self {
+        Self {
+            distinct: distinct.then(FxHashMap::default),
+            ..Self::default()
+        }
+    }
+
+    fn accumulate(
+        &mut self,
+        value: ExpressionTerm,
+        kind: DeltaKind,
+    ) -> Result<(), QueryEvaluationError> {
+        let (number, datatype) = match &value {
+            ExpressionTerm::IntegerLiteral(value) => (Double::from(*value), 0),
+            ExpressionTerm::DecimalLiteral(value) => (Double::from(*value), 1),
+            ExpressionTerm::FloatLiteral(value) => (Double::from(*value), 2),
+            ExpressionTerm::DoubleLiteral(value) => (*value, 3),
+            _ => return Ok(()),
+        };
+        if let Some(counts) = &mut self.distinct
+            && !update_distinct_count(counts, value, kind)?
+        {
+            return Ok(());
+        }
+        // DISTINCT reaches this only for first additions and last deletions.
+        update_count(&mut self.datatype_counts[datatype], kind)?;
+        self.sum = match kind {
+            DeltaKind::Addition => self.sum + number,
+            DeltaKind::Deletion => self.sum - number,
+        };
+        if self.datatype_counts.iter().all(|&count| count == 0) {
+            self.sum = Double::default();
+        }
+        Ok(())
+    }
+
+    fn finish(&self, average: bool) -> Option<ExpressionTerm> {
+        let count = self.datatype_counts.iter().sum::<u64>();
+        if count == 0 {
+            return Some(ExpressionTerm::IntegerLiteral(0.into()));
+        }
+        let divisor = Integer::from(i64::try_from(if average { count } else { 1 }).ok()?);
+        Some(
+            match self.datatype_counts.iter().rposition(|&count| count != 0)? {
+                0 if !average => ExpressionTerm::IntegerLiteral(Integer::try_from(self.sum).ok()?),
+                0 | 1 => ExpressionTerm::DecimalLiteral(
+                    Decimal::try_from(self.sum).ok()?.checked_div(divisor)?,
+                ),
+                2 => ExpressionTerm::FloatLiteral(Float::from(self.sum) / Float::from(divisor)),
+                3 => ExpressionTerm::DoubleLiteral(self.sum / Double::from(divisor)),
+                _ => return None,
+            },
+        )
+    }
 }
 
 struct Group<'a, T> {
