@@ -159,6 +159,115 @@ fn incremental_test_quad(predicate: &'static str, object: impl Into<Term>) -> Qu
 }
 
 #[test]
+fn incremental_group_emits_only_changed_counts() -> Result<(), Box<dyn Error>> {
+    let store = Store::new()?;
+    let alice = incremental_test_quad("urn:team", Literal::from("red"));
+    let bob = Quad {
+        subject: NamedNode::new("urn:bob")?.into(),
+        ..alice.clone()
+    };
+    store.insert(alice.clone())?;
+    let mut state = SparqlEvaluator::new()
+        .parse_query("SELECT ?team (COUNT(*) AS ?n) WHERE { ?s <urn:team> ?team } GROUP BY ?team")?
+        .on_store(&store)
+        .execute_incremental_deltas()?;
+    let one = Some(Literal::from(1).into());
+    let two = Some(Literal::from(2).into());
+    assert_eq!(solution_deltas(&mut state, "n")?, [(true, one.clone())]);
+
+    let mut transaction = store.start_transaction()?;
+    transaction.remove(&alice);
+    transaction.insert(bob.clone());
+    transaction.commit()?;
+    assert!(solution_deltas(&mut state, "n")?.is_empty());
+
+    store.insert(alice.clone())?;
+    assert_eq!(
+        solution_deltas(&mut state, "n")?,
+        [(false, one), (true, two.clone())]
+    );
+
+    let mut transaction = store.start_transaction()?;
+    transaction.remove(&alice);
+    transaction.remove(&bob);
+    transaction.commit()?;
+    assert_eq!(solution_deltas(&mut state, "n")?, [(false, two)]);
+    Ok(())
+}
+
+#[test]
+fn incremental_count_expressions_track_duplicate_values() -> Result<(), Box<dyn Error>> {
+    for (aggregate, counts_duplicates) in [
+        ("COUNT(?value)", true),
+        ("COUNT(DISTINCT ?value)", false),
+        ("COUNT(DISTINCT STR(?value))", false),
+        ("COUNT(DISTINCT *)", false),
+    ] {
+        let store = Store::new()?;
+        let first = incremental_test_quad("urn:p", Literal::from(3));
+        let second = incremental_test_quad("urn:q", Literal::from(3));
+        let mut state = SparqlEvaluator::new()
+            .parse_query(&format!(
+                "SELECT ({aggregate} AS ?n) WHERE {{
+                    {{ <urn:s> <urn:p> ?value }} UNION {{ <urn:s> <urn:q> ?value }}
+                }}"
+            ))?
+            .on_store(&store)
+            .execute_incremental_deltas()?;
+        let zero = Some(Literal::from(0).into());
+        let one = Some(Literal::from(1).into());
+        let two = Some(Literal::from(2).into());
+        assert_eq!(solution_deltas(&mut state, "n")?, [(true, zero.clone())]);
+
+        store.insert(first.clone())?;
+        assert_eq!(
+            solution_deltas(&mut state, "n")?,
+            [(false, zero.clone()), (true, one.clone())]
+        );
+        store.insert(second.clone())?;
+        let additions = solution_deltas(&mut state, "n")?;
+        store.remove(&first)?;
+        let deletions = solution_deltas(&mut state, "n")?;
+        if counts_duplicates {
+            assert_eq!(additions, [(false, one.clone()), (true, two.clone())]);
+            assert_eq!(deletions, [(false, two), (true, one.clone())]);
+        } else {
+            assert!(additions.is_empty());
+            assert!(deletions.is_empty());
+        }
+        store.remove(&second)?;
+        assert_eq!(
+            solution_deltas(&mut state, "n")?,
+            [(false, one), (true, zero)]
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn incremental_count_flushes_finite_input_and_skips_errors() -> Result<(), Box<dyn Error>> {
+    let store = Store::new()?;
+    let mut state = SparqlEvaluator::new()
+        .parse_query(
+            "SELECT (COUNT(*) AS ?rows) (COUNT(STR(?value)) AS ?bound)
+             WHERE { VALUES ?value { 3 UNDEF } }",
+        )?
+        .on_store(&store)
+        .execute_incremental_deltas()?;
+    let QueryResultsDelta::Solutions(deltas) = state.deltas()? else {
+        unreachable!("expected solution deltas");
+    };
+    let deltas = deltas.collect::<Result<Vec<_>, _>>()?;
+    let [Delta::Addition(solution)] = deltas.as_slice() else {
+        panic!("expected one added aggregate result");
+    };
+    assert_eq!(solution.get("rows"), Some(&Literal::from(2).into()));
+    assert_eq!(solution.get("bound"), Some(&Literal::from(1).into()));
+    assert!(solution_deltas(&mut state, "rows")?.is_empty());
+    Ok(())
+}
+
+#[test]
 fn incremental_union_preserves_duplicates_and_polls_live_branches() -> Result<(), Box<dyn Error>> {
     let store = Store::new()?;
     let mut state = SparqlEvaluator::new()

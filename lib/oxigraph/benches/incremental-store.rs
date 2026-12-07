@@ -1047,12 +1047,15 @@ fn remove_incrementally_unsupported_solution_modifiers(
     pattern: QueryExpression,
 ) -> QueryExpression {
     match pattern {
-        QueryExpression::OrderBy { inner, .. }
-        | QueryExpression::Distinct { inner }
+        QueryExpression::Distinct { inner }
         | QueryExpression::Reduced { inner }
         | QueryExpression::Slice { inner, .. } => {
             remove_incrementally_unsupported_solution_modifiers(*inner)
         }
+        QueryExpression::OrderBy { inner, expression } => QueryExpression::OrderBy {
+            inner: Box::new(remove_incrementally_unsupported_solution_modifiers(*inner)),
+            expression,
+        },
         QueryExpression::Join { left, right } => QueryExpression::Join {
             left: Box::new(remove_incrementally_unsupported_solution_modifiers(*left)),
             right: Box::new(remove_incrementally_unsupported_solution_modifiers(*right)),

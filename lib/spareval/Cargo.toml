@@ -26,6 +26,7 @@ calendar-ext = [
 
 
 [dependencies]
+hashbrown.workspace = true
 hex.workspace = true
 json-event-parser.workspace = true
 md-5.workspace = true

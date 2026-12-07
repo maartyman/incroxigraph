@@ -1442,6 +1442,7 @@ dependencies = [
 name = "incroxigraph-spareval"
 version = "0.0.2"
 dependencies = [
+ "hashbrown 0.15.5",
  "hex",
  "incroxigraph-oxrdf",
  "incroxigraph-oxsdatatypes",
