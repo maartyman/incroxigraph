@@ -270,12 +270,30 @@ fn assert_numeric_aggregate_snapshot(
     state: &mut StoreIncrementalQueryResultsState,
     query: &str,
 ) -> Result<(), Box<dyn Error>> {
-    let variables = ["team", "sum", "avg", "sum_distinct", "avg_distinct"];
+    assert_aggregate_snapshot(
+        store,
+        state,
+        query,
+        &["team", "sum", "avg", "sum_distinct", "avg_distinct"],
+    )
+}
+
+fn assert_aggregate_snapshot(
+    store: &Store,
+    state: &mut StoreIncrementalQueryResultsState,
+    query: &str,
+    variables: &[&str],
+) -> Result<(), Box<dyn Error>> {
     let IncrementalQueryResults::Solutions(rows) = state.results()? else {
         unreachable!("expected SELECT results");
     };
     let mut actual = rows
-        .map(|row| variables.map(|variable| row.get(variable).cloned()))
+        .map(|row| {
+            variables
+                .iter()
+                .map(|variable| row.get(*variable).cloned())
+                .collect::<Vec<_>>()
+        })
         .collect::<Vec<_>>();
     let QueryResults::Solutions(rows) = SparqlEvaluator::new()
         .parse_query(query)?
@@ -287,7 +305,10 @@ fn assert_numeric_aggregate_snapshot(
     let mut expected = rows
         .map(|row| {
             let row = row?;
-            Ok(variables.map(|variable| row.get(variable).cloned()))
+            Ok(variables
+                .iter()
+                .map(|variable| row.get(*variable).cloned())
+                .collect::<Vec<_>>())
         })
         .collect::<Result<Vec<_>, incroxigraph::sparql::QueryEvaluationError>>()?;
     actual.sort_by_cached_key(|row| format!("{row:?}"));
@@ -440,6 +461,146 @@ fn incremental_sum_avg_batch_replacements_avoid_transient_results() -> Result<()
     transaction.commit()?;
     // Both sums remain 6 and both averages remain 2.
     assert!(solution_deltas(&mut state, "sum")?.is_empty());
+    Ok(())
+}
+
+const MIN_MAX_PROJECTION: &str = "(MIN(?value) AS ?min) (MAX(?value) AS ?max)
+    (MIN(DISTINCT ?value) AS ?min_distinct) (MAX(DISTINCT ?value) AS ?max_distinct)";
+const MIN_MAX_VARIABLES: &[&str] = &["team", "min", "max", "min_distinct", "max_distinct"];
+
+#[test]
+fn incremental_min_max_finite_inputs() -> Result<(), Box<dyn Error>> {
+    for values in [
+        "",
+        "5 1 9 1 9 4",
+        "1 2.5 3.0e0",
+        "\"pear\" \"apple\" \"orange\"",
+        "<urn:b> <urn:a>",
+    ] {
+        let store = Store::new()?;
+        let query = format!("SELECT {MIN_MAX_PROJECTION} WHERE {{ VALUES ?value {{ {values} }} }}");
+        let mut state = SparqlEvaluator::new()
+            .parse_query(&query)?
+            .on_store(&store)
+            .execute_incremental_results()?;
+        assert_aggregate_snapshot(&store, &mut state, &query, MIN_MAX_VARIABLES)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn incremental_min_max_track_additions_deletions_and_duplicates() -> Result<(), Box<dyn Error>> {
+    for grouped in [false, true] {
+        for optimized in [false, true] {
+            let store = Store::new()?;
+            let values = [5, 1, 9, 1, 9, 4]
+                .into_iter()
+                .enumerate()
+                .map(|(index, value)| {
+                    Quad::new(
+                        NamedNode::new_unchecked(format!("urn:person:{index}")),
+                        NamedNode::new_unchecked("urn:value"),
+                        Literal::from(value),
+                        GraphName::DefaultGraph,
+                    )
+                })
+                .collect::<Vec<_>>();
+            for (index, value) in values.iter().enumerate() {
+                store.insert(Quad {
+                    predicate: NamedNode::new("urn:team")?,
+                    object: Literal::from(if index % 2 == 0 { "red" } else { "blue" }).into(),
+                    ..value.clone()
+                })?;
+            }
+            let query = if grouped {
+                format!(
+                    "SELECT ?team {MIN_MAX_PROJECTION} WHERE {{ ?s <urn:value> ?value; <urn:team> ?team }} GROUP BY ?team"
+                )
+            } else {
+                format!("SELECT {MIN_MAX_PROJECTION} WHERE {{ ?s <urn:value> ?value }}")
+            };
+            let evaluator = if optimized {
+                SparqlEvaluator::new()
+            } else {
+                SparqlEvaluator::new().without_optimizations()
+            };
+            let mut state = evaluator
+                .parse_query(&query)?
+                .on_store(&store)
+                .execute_incremental_results()?;
+            assert_aggregate_snapshot(&store, &mut state, &query, MIN_MAX_VARIABLES)?;
+            for value in &values {
+                store.insert(value.clone())?;
+                assert_aggregate_snapshot(&store, &mut state, &query, MIN_MAX_VARIABLES)?;
+            }
+            // Duplicate extrema remain valid until their last occurrence disappears.
+            for value in &values {
+                store.remove(value)?;
+                assert_aggregate_snapshot(&store, &mut state, &query, MIN_MAX_VARIABLES)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn incremental_min_max_keep_cached_extrema_until_flush() -> Result<(), Box<dyn Error>> {
+    let store = Store::new()?;
+    let low = incremental_test_quad("urn:low", Literal::from(1));
+    let middle = incremental_test_quad("urn:middle", Literal::from(5));
+    let high = incremental_test_quad("urn:high", Literal::from(9));
+    for value in [&low, &middle, &high] {
+        store.insert(value.clone())?;
+    }
+    let query = format!("SELECT {MIN_MAX_PROJECTION} WHERE {{ ?s ?p ?value }}");
+    let mut state = SparqlEvaluator::new()
+        .parse_query(&query)?
+        .on_store(&store)
+        .execute_incremental_deltas()?;
+    assert_eq!(
+        solution_deltas(&mut state, "max")?,
+        [(true, Some(Literal::from(9).into()))]
+    );
+
+    let mut transaction = store.start_transaction()?;
+    transaction.remove(&middle);
+    transaction.insert(Quad {
+        object: Literal::from(6).into(),
+        ..middle
+    });
+    transaction.commit()?;
+    assert!(solution_deltas(&mut state, "max")?.is_empty());
+
+    // Separate commits are drained together: the old extrema still exist at flush.
+    store.remove(&low)?;
+    store.remove(&high)?;
+    store.insert(low.clone())?;
+    store.insert(high.clone())?;
+    assert!(solution_deltas(&mut state, "min")?.is_empty());
+
+    // A cached extreme may be absent while a less extreme value is inserted.
+    store.remove(&high)?;
+    let replacement = incremental_test_quad("urn:replacement", Literal::from(7));
+    store.insert(replacement)?;
+    assert_eq!(
+        solution_deltas(&mut state, "max")?,
+        [
+            (false, Some(Literal::from(9).into())),
+            (true, Some(Literal::from(7).into()))
+        ]
+    );
+    store.remove(&low)?;
+    store.insert(Quad {
+        object: Literal::from(4).into(),
+        ..low
+    })?;
+    assert_eq!(
+        solution_deltas(&mut state, "min")?,
+        [
+            (false, Some(Literal::from(1).into())),
+            (true, Some(Literal::from(4).into()))
+        ]
+    );
     Ok(())
 }
 

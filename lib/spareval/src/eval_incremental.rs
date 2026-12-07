@@ -1,6 +1,6 @@
 use super::{
     EvalDataset, EvalNodeWithStats, InternalBooleanExpressionEvaluator, InternalTuple,
-    SimpleEvaluator, Timer, TupleSelector, are_compatible_and_not_disjointed,
+    SimpleEvaluator, Timer, TupleSelector, are_compatible_and_not_disjointed, cmp_terms,
     encode_initial_bindings, encode_projection, encode_variable, eval_node_label,
     project_input_tuple, project_output_tuple, put_pattern_value,
 };
@@ -22,6 +22,7 @@ use sparopt::algebra::{
 };
 use sparopt::does_contain_exists;
 use std::cell::Cell;
+use std::cmp::Ordering as CmpOrdering;
 use std::collections::VecDeque;
 use std::collections::hash_map::Entry;
 use std::future::Future;
@@ -1032,6 +1033,21 @@ impl<'a, D: IncrementalQueryableDataset<'a>> SimpleIncrementalEvaluator<'a, D> {
                         accumulator: Box::new(NumericAccumulator::new(is_distinct)),
                         average,
                     })
+                } else if *name == sparql::AGG_MIN || *name == sparql::AGG_MAX {
+                    let evaluator = self.evaluator.expression_evaluator(
+                        expr,
+                        encoded_variables,
+                        stat_children,
+                    )?;
+                    let ordering = if *name == sparql::AGG_MIN {
+                        CmpOrdering::Less
+                    } else {
+                        CmpOrdering::Greater
+                    };
+                    Box::new(move || AccumulatorWrapper::MinMaxExpression {
+                        evaluator: Rc::clone(&evaluator),
+                        accumulator: Box::new(MinMaxAccumulator::new(ordering)),
+                    })
                 } else {
                     return Err(QueryEvaluationError::Unexpected(Box::new(
                         std::io::Error::new(
@@ -1196,6 +1212,10 @@ enum AccumulatorWrapper<'a, T> {
         accumulator: Box<NumericAccumulator>,
         average: bool,
     },
+    MinMaxExpression {
+        evaluator: ExpressionEvaluator<'a, InternalTuple<T>, ExpressionTerm, QueryEvaluationError>,
+        accumulator: Box<MinMaxAccumulator>,
+    },
 }
 
 impl<T: Clone + Eq + Hash> AccumulatorWrapper<'_, T> {
@@ -1238,11 +1258,19 @@ impl<T: Clone + Eq + Hash> AccumulatorWrapper<'_, T> {
                     accumulator.accumulate(value, kind)?;
                 }
             }
+            Self::MinMaxExpression {
+                evaluator,
+                accumulator,
+            } => {
+                if let Some(value) = evaluator(tuple)? {
+                    accumulator.accumulate(value, kind)?;
+                }
+            }
         }
         Ok(())
     }
 
-    fn finish(&self) -> Option<ExpressionTerm> {
+    fn finish(&mut self) -> Option<ExpressionTerm> {
         let count = match self {
             Self::CountTuple { count }
             | Self::CountInternal { count, .. }
@@ -1257,6 +1285,7 @@ impl<T: Clone + Eq + Hash> AccumulatorWrapper<'_, T> {
             } => {
                 return accumulator.finish(*average);
             }
+            Self::MinMaxExpression { accumulator, .. } => return accumulator.finish(),
         };
         Some(ExpressionTerm::IntegerLiteral(count.ok()?.into()))
     }
@@ -1365,6 +1394,61 @@ impl NumericAccumulator {
     }
 }
 
+struct MinMaxAccumulator {
+    counts: FxHashMap<ExpressionTerm, u64>,
+    current: Option<ExpressionTerm>,
+    ordering: CmpOrdering,
+}
+
+impl MinMaxAccumulator {
+    fn new(ordering: CmpOrdering) -> Self {
+        Self {
+            counts: FxHashMap::default(),
+            current: None,
+            ordering,
+        }
+    }
+
+    fn accumulate(
+        &mut self,
+        value: ExpressionTerm,
+        kind: DeltaKind,
+    ) -> Result<(), QueryEvaluationError> {
+        if matches!(kind, DeltaKind::Addition)
+            && self
+                .current
+                .as_ref()
+                .is_none_or(|current| cmp_terms(Some(&value), Some(current)) == self.ordering)
+        {
+            self.current = Some(value.clone());
+        }
+        // Keep the cached value through deletions: it may be reinserted before flush.
+        update_distinct_count(&mut self.counts, value, kind)?;
+        Ok(())
+    }
+
+    fn finish(&mut self) -> Option<ExpressionTerm> {
+        if let Some(current) = &self.current
+            && self.counts.contains_key(current)
+        {
+            return Some(current.clone());
+        }
+        // Only scan for a replacement when the cached extreme is no longer present.
+        self.current = self
+            .counts
+            .keys()
+            .reduce(|current, value| {
+                if cmp_terms(Some(value), Some(current)) == self.ordering {
+                    value
+                } else {
+                    current
+                }
+            })
+            .cloned();
+        self.current.clone()
+    }
+}
+
 struct Group<'a, T> {
     row_count: u64,
     accumulators: Vec<AccumulatorWrapper<'a, T>>,
@@ -1467,7 +1551,7 @@ impl<'a, D: IncrementalQueryableDataset<'a>> GroupIterator<'a, D> {
                 }
                 for (accumulator, variable) in group
                     .accumulators
-                    .iter()
+                    .iter_mut()
                     .zip(self.accumulator_variables.iter())
                 {
                     if let Some(value) = accumulator.finish() {
