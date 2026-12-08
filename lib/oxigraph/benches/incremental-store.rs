@@ -8,8 +8,8 @@ use incroxigraph::io::{RdfFormat, RdfParser};
 use incroxigraph::model::{GraphName, NamedNode, NamedOrBlankNode, Quad, Term};
 use incroxigraph::sparql::{
     Delta, IncrementalQueryDeltasState, IncrementalQueryResults, IncrementalQueryResultsState,
-    IncrementalSelectResults, PreparedSparqlQuery, QueryResults, QueryResultsDelta,
-    SparqlEvaluator,
+    IncrementalSelectResults, PreparedSparqlQuery, QueryEvaluationError, QueryResults,
+    QueryResultsDelta, QuerySolution, SparqlEvaluator,
 };
 use incroxigraph::store::Store;
 use oxhttp::model::{Request, Uri};
@@ -36,10 +36,317 @@ fn select_results(results: IncrementalQueryResults<'_>) -> IncrementalSelectResu
 }
 
 fn incremental_store_bsbm(c: &mut Criterion) {
-    if !workload_selected_by_filter("bsbm") {
+    if !workload_selected_by_filter("bsbm")
+        || std::env::args().any(|arg| arg.to_ascii_lowercase().contains("business"))
+    {
         return;
     }
-    do_incremental_query_update(c, 5_000);
+    let data_dir = std::env::var_os("BSBM_INCREMENTAL_DATA_DIR").map_or_else(
+        || repo_root().join("target/bsbm-incremental"),
+        PathBuf::from,
+    );
+    let scales =
+        std::env::var("BSBM_INCREMENTAL_SCALES").unwrap_or_else(|_| "1000,10000,15000".to_owned());
+    for scale in scales.split(',') {
+        let data_size = scale
+            .trim()
+            .parse()
+            .unwrap_or_else(|_| panic!("invalid BSBM product count: {scale}"));
+        let path = data_dir.join(format!("dataset-{data_size}.nt"));
+        let data = fs::read(&path).unwrap_or_else(|error| {
+            panic!(
+                "Could not read {}: {error}. Generate the paper's BSBM inputs as described in lib/oxigraph/benches/README.md, or set BSBM_INCREMENTAL_DATA_DIR.",
+                path.display()
+            )
+        });
+        do_incremental_query_update(c, &data, data_size);
+    }
+}
+
+#[expect(
+    clippy::print_stderr,
+    reason = "Benchmark workload coverage and validation"
+)]
+fn incremental_store_bsbm_business(c: &mut Criterion) {
+    if !workload_selected_by_filter("bsbm")
+        || std::env::args().any(|arg| arg.to_ascii_lowercase().contains("explore"))
+    {
+        return;
+    }
+    let data_size = 5_000;
+    let data = read_bz2_data(&format!(
+        "https://zenodo.org/records/12663333/files/dataset-{data_size}.nt.bz2"
+    ));
+    let source = read_bz2_data(
+        "https://zenodo.org/records/12663333/files/businessIntelligence-1000.csv.bz2",
+    );
+    let records = csv::Reader::from_reader(source.as_slice())
+        .records()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    let store = initialize_store(&data);
+    let mut support = HashMap::new();
+    let mut selected = HashSet::new();
+    let mut cases = Vec::new();
+    for record in records.into_iter().rev().take(300) {
+        assert_eq!(
+            &record[1], "query",
+            "Business Intelligence input must contain only queries"
+        );
+        let query_id = record[0].parse::<usize>().unwrap();
+        if selected.contains(&query_id) || support.get(&query_id) == Some(&false) {
+            continue;
+        }
+        let query = Query::from_str(&record[2].replace("# ", "")).unwrap();
+        // Use the original query: do not remove ORDER BY, LIMIT or other operators.
+        if let std::collections::hash_map::Entry::Vacant(entry) = support.entry(query_id) {
+            if let Err(error) = SparqlEvaluator::new()
+                .for_query(query.clone())
+                .on_store(&store)
+                .execute_incremental_deltas()
+            {
+                let QueryEvaluationError::Unexpected(inner) = &error else {
+                    panic!("{error}")
+                };
+                assert!(
+                    inner
+                        .downcast_ref::<std::io::Error>()
+                        .is_some_and(|error| error.kind() == std::io::ErrorKind::Unsupported),
+                    "{error}"
+                );
+                eprintln!(
+                    "BSBM business intelligence query {query_id}: unsupported incrementally: {}",
+                    error.to_string().chars().take(180).collect::<String>()
+                );
+                entry.insert(false);
+                continue;
+            }
+            entry.insert(true);
+        }
+        let initial = query_rows(&store, &query);
+        let baseline = query_result_bag(&initial);
+        // Update an entity from an actual result, keeping only cases that change the answer.
+        let mut relevant = None;
+        for row in &initial {
+            for (_, value) in row.iter() {
+                let Term::NamedNode(node) = value else {
+                    continue;
+                };
+                let quads = triples_involving_product(&store, node);
+                apply_quads(&store, &[], &quads);
+                let changed = query_result_bag(&query_rows(&store, &query)) != baseline;
+                apply_quads(&store, &quads, &[]);
+                if changed {
+                    relevant = Some(quads);
+                    break;
+                }
+            }
+            if relevant.is_some() {
+                break;
+            }
+        }
+        let Some(relevant) = relevant else { continue };
+        let irrelevant = vec![
+            store
+                .quads_for_pattern(
+                    None,
+                    Some(&named_node("http://www.w3.org/2000/01/rdf-schema#label")),
+                    None,
+                    Some(&GraphName::DefaultGraph),
+                )
+                .next()
+                .unwrap()
+                .unwrap(),
+        ];
+        for scenario in IncrementalBsbmScenario::ALL {
+            let quads = if matches!(
+                scenario,
+                IncrementalBsbmScenario::RelevantDeletion
+                    | IncrementalBsbmScenario::RelevantInsertion
+            ) {
+                relevant.clone()
+            } else {
+                irrelevant.clone()
+            };
+            let insertion = matches!(
+                scenario,
+                IncrementalBsbmScenario::RelevantInsertion
+                    | IncrementalBsbmScenario::IrrelevantInsertion
+            );
+            let case = build_incremental_bsbm_case(
+                query_id,
+                scenario,
+                query.clone(),
+                if insertion { quads.clone() } else { Vec::new() },
+                if insertion { quads.clone() } else { Vec::new() },
+                if insertion { Vec::new() } else { quads },
+            );
+            validate_business_case(&store, &case);
+            cases.push(case);
+        }
+        eprintln!(
+            "BSBM business intelligence query {query_id}: {} initial rows, {} relevant entity triples; validated all four update scenarios",
+            initial.len(),
+            relevant.len()
+        );
+        selected.insert(query_id);
+    }
+    eprintln!(
+        "BSBM business intelligence: {} of {} sampled query families supported incrementally; {} selected for non-empty live update cases",
+        support.values().filter(|&&supported| supported).count(),
+        support.len(),
+        selected.len()
+    );
+    assert!(
+        !cases.is_empty(),
+        "No supported Business Intelligence queries with changing results"
+    );
+    drop(store);
+    let mut group = c.benchmark_group("store incremental operations");
+    group.sample_size(10);
+    for case in cases {
+        group.throughput(Throughput::Elements(
+            (case.additions.len() + case.deletions.len()) as u64,
+        ));
+        for incremental in [true, false] {
+            for with_updates in [true, false] {
+                let name = format!(
+                    "BSBM business intelligence {data_size} query {} {} {} entity workload in memory {} index time",
+                    case.query_id,
+                    case.scenario.id(),
+                    if incremental {
+                        "incremental"
+                    } else {
+                        "recompute"
+                    },
+                    if with_updates { "with" } else { "without" }
+                );
+                group.bench_function(name, |b| {
+                    b.iter_batched_ref(
+                        || {
+                            let store = initialize_store(&data);
+                            apply_quads(&store, &[], &case.base_removals);
+                            let state = incremental.then(|| {
+                                let mut state = SparqlEvaluator::new()
+                                    .for_query(case.query.clone())
+                                    .on_store(&store)
+                                    .execute_incremental_deltas()
+                                    .unwrap();
+                                drain_delta_results(state.deltas().unwrap());
+                                state
+                            });
+                            if !with_updates {
+                                apply_quads(&store, &case.additions, &case.deletions);
+                            }
+                            (store, state)
+                        },
+                        |(store, state)| {
+                            if with_updates {
+                                apply_quads(store, &case.additions, &case.deletions);
+                            }
+                            if let Some(state) = state {
+                                black_box(drain_delta_results(state.deltas().unwrap()));
+                            } else {
+                                black_box(drain_query_results(
+                                    SparqlEvaluator::new()
+                                        .for_query(case.query.clone())
+                                        .on_store(store)
+                                        .execute()
+                                        .unwrap(),
+                                ));
+                            }
+                        },
+                        BatchSize::PerIteration,
+                    );
+                });
+            }
+        }
+    }
+}
+
+type QueryResultBag = HashMap<Vec<Option<Term>>, usize>;
+
+fn query_rows(store: &Store, query: &Query) -> Vec<QuerySolution> {
+    let QueryResults::Solutions(rows) = SparqlEvaluator::new()
+        .for_query(query.clone())
+        .on_store(store)
+        .execute()
+        .unwrap()
+    else {
+        panic!("expected SELECT results")
+    };
+    rows.collect::<Result<_, _>>().unwrap()
+}
+
+fn query_result_bag(rows: &[QuerySolution]) -> QueryResultBag {
+    let mut bag = HashMap::new();
+    for row in rows {
+        *bag.entry(row.values().to_vec()).or_default() += 1;
+    }
+    bag
+}
+
+fn apply_result_deltas(
+    state: &mut incroxigraph::sparql::StoreIncrementalQueryDeltasState,
+    bag: &mut QueryResultBag,
+) -> usize {
+    let QueryResultsDelta::Solutions(rows) = state.deltas().unwrap() else {
+        panic!("expected SELECT deltas")
+    };
+    let mut changes = 0;
+    for delta in rows {
+        let delta = delta.unwrap();
+        let key = delta.value().values().to_vec();
+        if matches!(delta, Delta::Addition(_)) {
+            *bag.entry(key).or_default() += 1;
+        } else {
+            let count = bag.get_mut(&key).unwrap();
+            *count -= 1;
+            if *count == 0 {
+                bag.remove(&key);
+            }
+        }
+        changes += 1;
+    }
+    changes
+}
+
+fn validate_business_case(store: &Store, case: &IncrementalBsbmCase) {
+    apply_quads(store, &[], &case.base_removals);
+    let mut state = SparqlEvaluator::new()
+        .for_query(case.query.clone())
+        .on_store(store)
+        .execute_incremental_deltas()
+        .unwrap();
+    let mut actual = HashMap::new();
+    apply_result_deltas(&mut state, &mut actual);
+    let initial = query_result_bag(&query_rows(store, &case.query));
+    assert_eq!(
+        actual, initial,
+        "Business Intelligence initial result mismatch"
+    );
+    apply_quads(store, &case.additions, &case.deletions);
+    let changes = apply_result_deltas(&mut state, &mut actual);
+    let expected = query_result_bag(&query_rows(store, &case.query));
+    assert_eq!(
+        actual,
+        expected,
+        "Business Intelligence query {} {} result mismatch",
+        case.query_id,
+        case.scenario.name()
+    );
+    if matches!(
+        case.scenario,
+        IncrementalBsbmScenario::RelevantDeletion | IncrementalBsbmScenario::RelevantInsertion
+    ) {
+        assert_ne!(initial, expected, "Relevant update must change the result");
+        assert!(changes > 0, "Relevant update must emit result deltas");
+    } else {
+        assert_eq!(initial, expected, "Irrelevant update changed the result");
+        assert_eq!(changes, 0, "Irrelevant update must not emit result deltas");
+    }
+    apply_quads(store, &case.deletions, &case.additions);
+    apply_quads(store, &case.base_removals, &[]);
 }
 
 fn incremental_store_watdiv(c: &mut Criterion) {
@@ -124,14 +431,11 @@ fn do_bulk_load(store: &Store, data: &[u8]) {
     store.optimize().unwrap();
 }
 
-fn do_incremental_query_update(c: &mut Criterion, data_size: usize) {
-    let data = read_bz2_data(&format!(
-        "https://zenodo.org/records/12663333/files/dataset-{data_size}.nt.bz2"
-    ));
-    let workload = generate_incremental_bsbm_workload(&data, data_size);
-    // optional stats
-    let stats = collect_incremental_bsbm_stats(&data, &workload);
+fn do_incremental_query_update(c: &mut Criterion, data: &[u8], data_size: usize) {
+    let workload = generate_incremental_bsbm_workload(data, data_size);
+    let stats = collect_incremental_bsbm_stats(data, &workload);
     print_incremental_bsbm_stats(data_size, &workload, &stats);
+    let data: Arc<[u8]> = Arc::from(data);
 
     let mut group = c.benchmark_group("store incremental operations");
     group.sample_size(10);
@@ -148,7 +452,7 @@ fn do_incremental_query_update(c: &mut Criterion, data_size: usize) {
             };
             group.throughput(Throughput::Elements(case_workload.cases.len() as u64));
             {
-                let data = data.clone();
+                let data = Arc::clone(&data);
                 let case_workload = case_workload.clone();
                 group.bench_function(
                     format!(
@@ -156,7 +460,7 @@ fn do_incremental_query_update(c: &mut Criterion, data_size: usize) {
                         scenario.id()
                     ),
                     move |b| {
-                        b.iter_batched(
+                        b.iter_batched_ref(
                             || initialize_incremental_workload_states_without_updates(&data, &case_workload),
                             |states| {
                                 black_box(run_incremental_bsbm_workload_with_updates(states));
@@ -168,7 +472,7 @@ fn do_incremental_query_update(c: &mut Criterion, data_size: usize) {
             }
 
             {
-                let data = data.clone();
+                let data = Arc::clone(&data);
                 let case_workload = case_workload.clone();
                 group.bench_function(
                     format!(
@@ -176,7 +480,7 @@ fn do_incremental_query_update(c: &mut Criterion, data_size: usize) {
                         scenario.id()
                     ),
                     move |b| {
-                        b.iter_batched(
+                        b.iter_batched_ref(
                             || initialize_incremental_workload_states_with_updates(&data, &case_workload),
                             |states| {
                                 black_box(run_incremental_bsbm_workload(states));
@@ -188,7 +492,7 @@ fn do_incremental_query_update(c: &mut Criterion, data_size: usize) {
             }
 
             {
-                let data = data.clone();
+                let data = Arc::clone(&data);
                 let case_workload = case_workload.clone();
                 group.bench_function(
                     format!(
@@ -196,7 +500,7 @@ fn do_incremental_query_update(c: &mut Criterion, data_size: usize) {
                         scenario.id()
                     ),
                     move |b| {
-                        b.iter_batched(
+                        b.iter_batched_ref(
                             || initialize_recompute_workload_stores_without_updates(&data, &case_workload),
                             |states| {
                                 black_box(run_recompute_bsbm_workload_with_updates(states));
@@ -208,7 +512,7 @@ fn do_incremental_query_update(c: &mut Criterion, data_size: usize) {
             }
 
             {
-                let data = data.clone();
+                let data = Arc::clone(&data);
                 let case_workload = case_workload.clone();
                 group.bench_function(
                     format!(
@@ -216,7 +520,7 @@ fn do_incremental_query_update(c: &mut Criterion, data_size: usize) {
                         scenario.id()
                     ),
                     move |b| {
-                        b.iter_batched(
+                        b.iter_batched_ref(
                             || initialize_recompute_workload_stores_with_updates(&data, &case_workload),
                             |states| {
                                 black_box(run_recompute_bsbm_workload(states));
@@ -296,12 +600,18 @@ fn generate_incremental_bsbm_workload(data: &[u8], data_size: usize) -> Incremen
     let mut cases = Vec::new();
 
     for query_id in 1..=4 {
-        let (query, relevant_product) = choose_incremental_bsbm_query(&store, &products, query_id)
+        let (query, relevant_products) = choose_incremental_bsbm_query(&store, &products, query_id)
             .unwrap_or_else(|| {
                 panic!("could not instantiate BSBM Explore query {query_id} with 0-3 products for dataset {data_size}")
             });
-        let relevant_triples = triples_involving_product(&store, &relevant_product);
-        let irrelevant_product = choose_irrelevant_product(&products, query_id, &relevant_product)
+        // Section 5.2.2 removes/restores all products returned by the query.
+        let relevant_triples = relevant_products
+            .iter()
+            .flat_map(|product| triples_involving_product(&store, product))
+            .collect::<HashSet<_>>()
+            .into_iter()
+            .collect::<Vec<_>>();
+        let irrelevant_product = choose_irrelevant_product(&products, query_id, &relevant_products[0])
             .unwrap_or_else(|| {
                 panic!("could not find irrelevant product for BSBM Explore query {query_id} and dataset {data_size}")
             });
@@ -440,10 +750,13 @@ fn choose_incremental_bsbm_query(
     store: &Store,
     products: &[BsbmProduct],
     query_id: usize,
-) -> Option<(Query, NamedNode)> {
+) -> Option<(Query, Vec<NamedNode>)> {
     for product in products {
-        let estimated_product_count =
-            estimate_incremental_bsbm_product_count(products, product, query_id)?;
+        let Some(estimated_product_count) =
+            estimate_incremental_bsbm_product_count(products, product, query_id)
+        else {
+            continue;
+        };
         if !(1..=3).contains(&estimated_product_count) {
             continue;
         }
@@ -451,11 +764,28 @@ fn choose_incremental_bsbm_query(
         else {
             continue;
         };
-        let Some(query) = parse_incremental_bsbm_select_query(&query_text) else {
+        let query = Query::from_str(&query_text).unwrap();
+        let rows = query_rows(store, &query);
+        if rows.is_empty() {
             continue;
+        }
+        let mut relevant_products = if query_id == 2 {
+            vec![product.iri.clone()]
+        } else {
+            rows.iter()
+                .filter_map(|row| match row.get("product") {
+                    Some(Term::NamedNode(product)) => Some(product.clone()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
         };
-        if count_query_results(store, &query) > 0 {
-            return Some((query, product.iri.clone()));
+        relevant_products.sort_by(|a, b| a.as_str().cmp(b.as_str()));
+        relevant_products.dedup();
+        if (1..=3).contains(&relevant_products.len()) {
+            // Keep the parameter product first for choosing an irrelevant product.
+            let index = relevant_products.iter().position(|p| p == &product.iri)?;
+            relevant_products.swap(0, index);
+            return Some((query, relevant_products));
         }
     }
     None
@@ -712,31 +1042,31 @@ fn initialize_incremental_workload_states_with_updates(
 }
 
 fn run_incremental_bsbm_workload_with_updates<'a, D: IncrementalQueryableDataset<'a>>(
-    states: Vec<(
+    states: &mut [(
         Store,
         SparqlEvaluator,
         IncrementalQueryResultsState<'a, D>,
         IncrementalBsbmCase,
-    )>,
+    )],
 ) -> usize {
     let mut results = 0;
-    for (store, _, mut state, case) in states {
-        apply_quads(&store, &case.additions, &case.deletions);
+    for (store, _, state, case) in states {
+        apply_quads(store, &case.additions, &case.deletions);
         results += select_results(state.results().unwrap()).count();
     }
     results
 }
 
 fn run_incremental_bsbm_workload<'a, D: IncrementalQueryableDataset<'a>>(
-    states: Vec<(
+    states: &mut [(
         Store,
         SparqlEvaluator,
         IncrementalQueryResultsState<'a, D>,
         IncrementalBsbmCase,
-    )>,
+    )],
 ) -> usize {
     let mut results = 0;
-    for (_, _, mut state, _) in states {
+    for (_, _, state, _) in states {
         results += select_results(state.results().unwrap()).count();
     }
     results
@@ -771,19 +1101,19 @@ fn initialize_recompute_workload_stores_with_updates(
         .collect()
 }
 
-fn run_recompute_bsbm_workload_with_updates(states: Vec<(Store, IncrementalBsbmCase)>) -> usize {
+fn run_recompute_bsbm_workload_with_updates(states: &mut [(Store, IncrementalBsbmCase)]) -> usize {
     let mut results = 0;
     for (store, case) in states {
-        apply_quads(&store, &case.additions, &case.deletions);
-        results += count_query_results(&store, &case.query);
+        apply_quads(store, &case.additions, &case.deletions);
+        results += count_query_results(store, &case.query);
     }
     results
 }
 
-fn run_recompute_bsbm_workload(states: Vec<(Store, IncrementalBsbmCase)>) -> usize {
+fn run_recompute_bsbm_workload(states: &mut [(Store, IncrementalBsbmCase)]) -> usize {
     let mut results = 0;
     for (store, case) in states {
-        results += count_query_results(&store, &case.query);
+        results += count_query_results(store, &case.query);
     }
     results
 }
@@ -814,11 +1144,13 @@ fn named_node(iri: &str) -> NamedNode {
     NamedNode::new(iri.to_owned()).unwrap()
 }
 
+// BSBM Explore variants from Staquet et al., DOI:10.1145/3796549, section 5.2.2.
+// These deliberately have no solution modifiers; Q3 uses MINUS directly.
 const EXPLORE_QUERY_1: &str = "
 PREFIX bsbm: <http://www4.wiwiss.fu-berlin.de/bizer/bsbm/v01/vocabulary/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-SELECT DISTINCT ?product ?label
+SELECT ?product ?label
 WHERE {
     ?product rdfs:label ?label .
     ?product a %ProductType% .
@@ -827,8 +1159,6 @@ WHERE {
     ?product bsbm:productPropertyNumeric1 ?value1 .
     FILTER (?value1 > %x%)
 }
-ORDER BY ?label
-LIMIT 10
 ";
 
 const EXPLORE_QUERY_2: &str = "
@@ -836,7 +1166,7 @@ PREFIX bsbm: <http://www4.wiwiss.fu-berlin.de/bizer/bsbm/v01/vocabulary/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX dc: <http://purl.org/dc/elements/1.1/>
 
-SELECT ?label ?comment ?producer ?productFeature ?propertyTextual1 ?propertyTextual2 ?propertyTextual3
+SELECT ?label ?comment ?p ?productFeature ?propertyTextual1 ?propertyTextual2 ?propertyTextual3
  ?propertyNumeric1 ?propertyNumeric2 ?propertyTextual4 ?propertyTextual5 ?propertyNumeric4
 WHERE {
     %ProductXYZ% rdfs:label ?label .
@@ -874,8 +1204,6 @@ WHERE {
         ?product bsbm:productFeature %ProductFeature2% .
     }
 }
-ORDER BY ?label
-LIMIT 10
 ";
 
 const EXPLORE_QUERY_4: &str = "
@@ -883,7 +1211,7 @@ PREFIX bsbm: <http://www4.wiwiss.fu-berlin.de/bizer/bsbm/v01/vocabulary/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 
-SELECT DISTINCT ?product ?label ?propertyTextual
+SELECT ?product ?label ?propertyTextual
 WHERE {
     {
        ?product rdfs:label ?label .
@@ -903,9 +1231,6 @@ WHERE {
        FILTER (?p2 > %y%)
     }
 }
-ORDER BY ?label
-OFFSET 5
-LIMIT 10
 ";
 
 fn initialize_store(data: &[u8]) -> Store {
@@ -966,10 +1291,50 @@ fn collect_incremental_bsbm_stats(
                 .on_store(&store)
                 .execute_incremental_deltas()
                 .unwrap();
-            let initial_results = drain_delta_results(state.deltas().unwrap());
+            let mut actual = HashMap::new();
+            apply_result_deltas(&mut state, &mut actual);
+            let initial = query_result_bag(&query_rows(&store, &case.query));
+            assert_eq!(
+                actual, initial,
+                "BSBM query {} initial results",
+                case.query_id
+            );
+            let initial_results = actual.values().sum();
             apply_quads(&store, &case.additions, &case.deletions);
-            let incremental_changes = drain_delta_results(state.deltas().unwrap());
-            let expected_results = count_query_results(&store, &case.query);
+            let incremental_changes = apply_result_deltas(&mut state, &mut actual);
+            let expected = query_result_bag(&query_rows(&store, &case.query));
+            assert_eq!(
+                actual,
+                expected,
+                "BSBM query {} {}",
+                case.query_id,
+                case.scenario.name()
+            );
+            let expected_results = expected.values().sum();
+            if matches!(
+                case.scenario,
+                IncrementalBsbmScenario::RelevantDeletion
+                    | IncrementalBsbmScenario::RelevantInsertion
+            ) {
+                assert_ne!(
+                    initial, expected,
+                    "relevant BSBM update must change the result"
+                );
+                if case.scenario == IncrementalBsbmScenario::RelevantDeletion {
+                    assert!(expected.is_empty(), "all matching products must be deleted");
+                } else {
+                    assert!(initial.is_empty(), "matching products must start absent");
+                }
+            } else {
+                assert_eq!(
+                    initial, expected,
+                    "irrelevant BSBM update changed the result"
+                );
+                assert_eq!(
+                    incremental_changes, 0,
+                    "irrelevant BSBM update emitted deltas"
+                );
+            }
             apply_quads(&store, &case.deletions, &case.additions);
             apply_quads(&store, &case.base_removals, &[]);
             IncrementalBsbmCaseStats {
@@ -1029,18 +1394,6 @@ fn print_incremental_bsbm_stats(
             case.deletions
         );
     }
-}
-
-fn parse_incremental_bsbm_select_query(query: &str) -> Option<Query> {
-    let mut query = Query::from_str(query).unwrap();
-    let Query::Select(select) = &mut query else {
-        return None;
-    };
-    // Temporary benchmark setup: keep the BSBM SELECT bodies but remove
-    // solution modifiers that the incremental evaluator does not support yet.
-    select.expression =
-        remove_incrementally_unsupported_solution_modifiers(select.expression.clone());
-    Some(query)
 }
 
 fn remove_incrementally_unsupported_solution_modifiers(
@@ -2180,6 +2533,7 @@ fn read_bz2_data(url: &str) -> Vec<u8> {
 
 criterion_group!(
     incremental_store,
+    incremental_store_bsbm_business,
     incremental_store_bsbm,
     incremental_store_watdiv
 );

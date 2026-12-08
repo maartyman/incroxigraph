@@ -220,6 +220,21 @@ fn do_store_query_and_update(c: &mut Criterion, data_size: usize, without_ops: b
         let memory_store = Store::new().unwrap();
         do_bulk_load(&memory_store, &data);
         let incremental_dataset = Dataset::from_iter(memory_store.iter().map(|quad| quad.unwrap()));
+        group.bench_function(
+            format!("BSBM business intelligence {data_size} in memory"),
+            |b| b.iter(|| run_operations(&memory_store, &business_operations, true)),
+        );
+        let supported_business = supported_business_operations(&memory_store, &business_operations);
+        if !supported_business.is_empty() {
+            group.bench_function(
+                format!("BSBM business intelligence {data_size} supported SELECT in memory"),
+                |b| b.iter(|| run_operations(&memory_store, &supported_business, true)),
+            );
+            group.bench_function(
+                format!("BSBM business intelligence {data_size} supported SELECT in memory with incremental engine"),
+                |b| b.iter(|| run_store_operations_incremental(&memory_store, &supported_business)),
+            );
+        }
         group.bench_function(format!("BSBM explore {data_size} query in memory"), |b| {
             b.iter(|| run_operations(&memory_store, &explore_query_operations, true))
         });
@@ -263,10 +278,6 @@ fn do_store_query_and_update(c: &mut Criterion, data_size: usize, without_ops: b
                 format!("BSBM explore {data_size} queryAndUpdate in memory without optimizations"),
                 |b| b.iter(|| run_operations(&memory_store, &explore_operations, false)),
             );
-            group.bench_function(
-                format!("BSBM business intelligence {data_size} in memory"),
-                |b| b.iter(|| run_operations(&memory_store, &business_operations, true)),
-            );
             for (name, operations) in sparqloscope_operations() {
                 group.bench_function(
                     format!("Sparqloscope BSBM {data_size} in memory - {name}"),
@@ -281,6 +292,21 @@ fn do_store_query_and_update(c: &mut Criterion, data_size: usize, without_ops: b
         let disk_store = Store::open(&path).unwrap();
         do_bulk_load(&disk_store, &data);
         let incremental_dataset = Dataset::from_iter(disk_store.iter().map(|quad| quad.unwrap()));
+        group.bench_function(
+            format!("BSBM business intelligence {data_size} on disk"),
+            |b| b.iter(|| run_operations(&disk_store, &business_operations, true)),
+        );
+        let supported_business = supported_business_operations(&disk_store, &business_operations);
+        if !supported_business.is_empty() {
+            group.bench_function(
+                format!("BSBM business intelligence {data_size} supported SELECT on disk"),
+                |b| b.iter(|| run_operations(&disk_store, &supported_business, true)),
+            );
+            group.bench_function(
+                format!("BSBM business intelligence {data_size} supported SELECT on disk with incremental engine"),
+                |b| b.iter(|| run_store_operations_incremental(&disk_store, &supported_business)),
+            );
+        }
         group.bench_function(format!("BSBM explore {data_size} query on disk"), |b| {
             b.iter(|| run_operations(&disk_store, &explore_query_operations, true))
         });
@@ -323,10 +349,6 @@ fn do_store_query_and_update(c: &mut Criterion, data_size: usize, without_ops: b
             group.bench_function(
                 format!("BSBM explore {data_size} queryAndUpdate on disk without optimizations"),
                 |b| b.iter(|| run_operations(&disk_store, &explore_operations, false)),
-            );
-            group.bench_function(
-                format!("BSBM business intelligence {data_size} on disk"),
-                |b| b.iter(|| run_operations(&disk_store, &business_operations, true)),
             );
         }
     }
@@ -557,6 +579,35 @@ fn run_operations_incremental(
             Err(error) => panic!("incremental query results failed: {error}"),
         }
     }
+}
+
+#[expect(clippy::print_stderr, reason = "Benchmark workload coverage")]
+fn supported_business_operations(store: &Store, operations: &[Operation]) -> Vec<Operation> {
+    let mut supported = Vec::new();
+    for operation in operations {
+        let Operation::Query(query) = operation else {
+            unreachable!()
+        };
+        let results = SparqlEvaluator::new()
+            .for_query(query.clone())
+            .on_store(store)
+            .execute_incremental_results()
+            .map(|_| ());
+        if let Err(error) = results {
+            assert!(
+                is_unsupported_incremental_error(&error),
+                "Business Intelligence query failed: {error}"
+            );
+        } else {
+            supported.push(operation.clone());
+        }
+    }
+    eprintln!(
+        "BSBM business intelligence: {}/{} query instances supported incrementally; unsupported instances excluded from both supported SELECT comparisons",
+        supported.len(),
+        operations.len()
+    );
+    supported
 }
 
 fn run_store_operations_incremental(store: &Store, operations: &[Operation]) {
