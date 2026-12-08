@@ -29,7 +29,7 @@ contain source installation instructions and examples.
 - **Transactions** group writes into an atomic commit observed by live queries.
 
 Incremental evaluation is under development. The current evaluator supports quad
-patterns, joins, FILTER, OPTIONAL, MINUS, UNION, projection, VALUES and GROUP BY
+patterns, joins, FILTER, OPTIONAL, MINUS, UNION, projection, VALUES, GROUP BY and HAVING
 with COUNT, SUM, AVG, MIN, MAX, SAMPLE and GROUP_CONCAT. DISTINCT aggregate
 arguments and GROUP_CONCAT separators are supported. Result-level DISTINCT,
 ORDER BY and other unsupported operators remaining in the optimized plan return

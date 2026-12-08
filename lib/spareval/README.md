@@ -81,7 +81,7 @@ lower-level polling interface.
 ### Current limits
 
 The incremental evaluator supports quad patterns, joins, FILTER, OPTIONAL,
-MINUS, UNION, projection, VALUES and GROUP BY. The built-in aggregates COUNT,
+MINUS, UNION, projection, VALUES, GROUP BY and HAVING. The built-in aggregates COUNT,
 SUM, AVG, MIN, MAX, SAMPLE and GROUP_CONCAT are supported, including DISTINCT
 arguments, COUNT(*) and COUNT(DISTINCT *), and custom GROUP_CONCAT separators.
 Aggregate DISTINCT, such as `COUNT(DISTINCT ?value)`, is supported independently

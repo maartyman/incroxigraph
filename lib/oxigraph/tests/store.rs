@@ -265,6 +265,143 @@ fn incremental_count_flushes_finite_input_and_skips_errors() -> Result<(), Box<d
     Ok(())
 }
 
+#[test]
+fn incremental_having_tracks_count_thresholds() -> Result<(), Box<dyn Error>> {
+    for optimized in [false, true] {
+        let store = Store::new()?;
+        let members = (0..4)
+            .map(|index| {
+                Quad::new(
+                    NamedNode::new_unchecked(format!("urn:member{index}")),
+                    NamedNode::new_unchecked("urn:team"),
+                    Literal::from("red"),
+                    GraphName::DefaultGraph,
+                )
+            })
+            .collect::<Vec<_>>();
+        store.insert(members[0].clone())?;
+        let evaluator = if optimized {
+            SparqlEvaluator::new()
+        } else {
+            SparqlEvaluator::new().without_optimizations()
+        };
+        let mut state = evaluator
+            .parse_query(
+                "SELECT ?team (COUNT(*) AS ?n) WHERE { ?s <urn:team> ?team }
+                 GROUP BY ?team HAVING (COUNT(*) >= 2) (COUNT(*) <= 3)",
+            )?
+            .on_store(&store)
+            .execute_incremental_deltas()?;
+        let two = Some(Literal::from(2).into());
+        let three = Some(Literal::from(3).into());
+        assert!(solution_deltas(&mut state, "n")?.is_empty());
+
+        // A commit that crosses the accepted range must not expose intermediate counts.
+        let mut transaction = store.start_transaction()?;
+        for member in &members[1..] {
+            transaction.insert(member.clone());
+        }
+        transaction.commit()?;
+        assert!(solution_deltas(&mut state, "n")?.is_empty());
+        let mut transaction = store.start_transaction()?;
+        for member in &members[1..] {
+            transaction.remove(member);
+        }
+        transaction.commit()?;
+        assert!(solution_deltas(&mut state, "n")?.is_empty());
+
+        store.insert(members[1].clone())?;
+        assert_eq!(solution_deltas(&mut state, "n")?, [(true, two.clone())]);
+        store.insert(members[2].clone())?;
+        assert_eq!(
+            solution_deltas(&mut state, "n")?,
+            [(false, two.clone()), (true, three.clone())]
+        );
+        store.insert(members[3].clone())?;
+        assert_eq!(solution_deltas(&mut state, "n")?, [(false, three.clone())]);
+        store.remove(&members[3])?;
+        assert_eq!(solution_deltas(&mut state, "n")?, [(true, three.clone())]);
+        store.remove(&members[2])?;
+        assert_eq!(
+            solution_deltas(&mut state, "n")?,
+            [(false, three), (true, two.clone())]
+        );
+        store.remove(&members[1])?;
+        assert_eq!(solution_deltas(&mut state, "n")?, [(false, two)]);
+        store.remove(&members[0])?;
+        assert!(solution_deltas(&mut state, "n")?.is_empty());
+    }
+    Ok(())
+}
+
+#[test]
+fn incremental_having_tracks_unprojected_aggregates_and_errors() -> Result<(), Box<dyn Error>> {
+    for optimized in [false, true] {
+        let store = Store::new()?;
+        let first = incremental_test_quad("urn:value", Literal::from(4));
+        let second = incremental_test_quad("urn:value", Literal::from(8));
+        let third = incremental_test_quad("urn:value", Literal::from(2));
+        let invalid = incremental_test_quad("urn:value", Literal::from("invalid"));
+        store.insert(incremental_test_quad("urn:team", Literal::from("red")))?;
+        store.insert(first.clone())?;
+        let evaluator = if optimized {
+            SparqlEvaluator::new()
+        } else {
+            SparqlEvaluator::new().without_optimizations()
+        };
+        let mut state = evaluator
+            .parse_query(
+                "SELECT ?team WHERE { ?s <urn:team> ?team; <urn:value> ?value }
+                 GROUP BY ?team HAVING (SUM(?value) > 10 && AVG(?value) >= 6)",
+            )?
+            .on_store(&store)
+            .execute_incremental_deltas()?;
+        let red = Some(Literal::from("red").into());
+        assert!(solution_deltas(&mut state, "team")?.is_empty());
+        store.insert(second.clone())?;
+        assert_eq!(solution_deltas(&mut state, "team")?, [(true, red.clone())]);
+        store.insert(third.clone())?;
+        assert_eq!(solution_deltas(&mut state, "team")?, [(false, red.clone())]);
+        store.remove(&third)?;
+        assert_eq!(solution_deltas(&mut state, "team")?, [(true, red.clone())]);
+        store.insert(invalid.clone())?;
+        assert_eq!(solution_deltas(&mut state, "team")?, [(false, red.clone())]);
+        store.remove(&invalid)?;
+        assert_eq!(solution_deltas(&mut state, "team")?, [(true, red.clone())]);
+        store.remove(&second)?;
+        assert_eq!(solution_deltas(&mut state, "team")?, [(false, red)]);
+        store.remove(&first)?;
+        assert!(solution_deltas(&mut state, "team")?.is_empty());
+    }
+    Ok(())
+}
+
+#[test]
+fn incremental_having_tracks_empty_global_group() -> Result<(), Box<dyn Error>> {
+    for optimized in [false, true] {
+        let store = Store::new()?;
+        let evaluator = if optimized {
+            SparqlEvaluator::new()
+        } else {
+            SparqlEvaluator::new().without_optimizations()
+        };
+        let mut state = evaluator
+            .parse_query(
+                "SELECT (COUNT(*) AS ?n) WHERE { ?s <urn:team> ?team } HAVING (COUNT(*) = 0)",
+            )?
+            .on_store(&store)
+            .execute_incremental_deltas()?;
+        let zero = Some(Literal::from(0).into());
+        let member = incremental_test_quad("urn:team", Literal::from("red"));
+        assert_eq!(solution_deltas(&mut state, "n")?, [(true, zero.clone())]);
+        store.insert(member.clone())?;
+        assert_eq!(solution_deltas(&mut state, "n")?, [(false, zero.clone())]);
+        store.remove(&member)?;
+        assert_eq!(solution_deltas(&mut state, "n")?, [(true, zero)]);
+    }
+    Ok(())
+}
+
 fn assert_numeric_aggregate_snapshot(
     store: &Store,
     state: &mut StoreIncrementalQueryResultsState,

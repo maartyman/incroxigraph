@@ -123,7 +123,7 @@ If you need an explicit type for a store-bound state, use `StoreIncrementalQuery
 For example, a struct can store the results handle in a field of type `StoreIncrementalQueryResultsState`.
 
 The current incremental evaluator supports quad patterns, joins, FILTER, OPTIONAL,
-MINUS, UNION, projection, VALUES and GROUP BY with COUNT, SUM, AVG, MIN, MAX,
+MINUS, UNION, projection, VALUES, GROUP BY and HAVING with COUNT, SUM, AVG, MIN, MAX,
 SAMPLE and GROUP_CONCAT. DISTINCT aggregate arguments and GROUP_CONCAT separators
 are supported. Result-level DISTINCT, ORDER BY and other unsupported operators
 remaining in the optimized plan return errors. See the

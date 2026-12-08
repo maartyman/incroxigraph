@@ -571,6 +571,8 @@ impl<'a, D: IncrementalQueryableDataset<'a>> SimpleIncrementalEvaluator<'a, D> {
                 stat_children,
             ),
             QueryExpression::Filter { inner, expression } => {
+                // HAVING is a Filter over Group. GroupIterator emits the old group's
+                // deletion and the new group's addition, each filtered by its own values.
                 self.filter_evaluator(inner, expression, encoded_variables, stat_children)
             }
             QueryExpression::Union { inner } => {
