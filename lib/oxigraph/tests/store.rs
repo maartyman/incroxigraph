@@ -328,8 +328,62 @@ fn incremental_sum_avg_finite_inputs() -> Result<(), Box<dyn Error>> {
         "1 2.5",
         "1 2.5 3.0e0",
         "1 \"2\"^^<http://www.w3.org/2001/XMLSchema#float>",
+        "9007199254740993 1",
+        "0.1 0.2",
+        "9999999999999999.1 -9999999999999999.0",
+        "1 \"2\"",
+        "1 true",
+        "1 <urn:not-a-number>",
+        "\"not-a-number\"",
     ] {
         let store = Store::new()?;
+        let query = format!(
+            "SELECT {NUMERIC_AGGREGATE_PROJECTION} WHERE {{ VALUES ?value {{ {values} }} }}"
+        );
+        let mut state = SparqlEvaluator::new()
+            .parse_query(&query)?
+            .on_store(&store)
+            .execute_incremental_results()?;
+        assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn incremental_sum_avg_recover_after_last_non_numeric_deletion() -> Result<(), Box<dyn Error>> {
+    for invalid in [
+        Term::from(Literal::from("not-a-number")),
+        Term::from(Literal::from(true)),
+        Term::from(NamedNode::new("urn:not-a-number")?),
+    ] {
+        let store = Store::new()?;
+        store.insert(incremental_test_quad("urn:number", Literal::from(2)))?;
+        let query = format!("SELECT {NUMERIC_AGGREGATE_PROJECTION} WHERE {{ ?s ?p ?value }}");
+        let mut state = SparqlEvaluator::new()
+            .parse_query(&query)?
+            .on_store(&store)
+            .execute_incremental_results()?;
+        assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
+        let first = incremental_test_quad("urn:invalid-first", invalid.clone());
+        let duplicate = incremental_test_quad("urn:invalid-duplicate", invalid);
+        for value in [&first, &duplicate] {
+            store.insert(value.clone())?;
+            assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
+        }
+        // The aggregate remains unbound until the last copy of the invalid value is removed.
+        for value in [&first, &duplicate] {
+            store.remove(value)?;
+            assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn incremental_sum_avg_use_native_floating_arithmetic() -> Result<(), Box<dyn Error>> {
+    for datatype in [xsd::FLOAT, xsd::DOUBLE] {
+        let store = Store::new()?;
+        let values = format!("\"0.1\"^^{datatype} ").repeat(10);
         let query = format!(
             "SELECT {NUMERIC_AGGREGATE_PROJECTION} WHERE {{ VALUES ?value {{ {values} }} }}"
         );
@@ -419,6 +473,153 @@ fn incremental_sum_avg_promote_and_demote_result_types() -> Result<(), Box<dyn E
         store.remove(value)?;
         assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
     }
+    Ok(())
+}
+
+#[test]
+fn incremental_sum_avg_preserve_exact_totals_after_float_deletion() -> Result<(), Box<dyn Error>> {
+    for (datatype, numbers) in [
+        (xsd::INTEGER, ["9007199254740993", "1", "1"]),
+        (xsd::DECIMAL, ["9007199254740993.1", "0.2", "0.2"]),
+    ] {
+        let store = Store::new()?;
+        let values = numbers
+            .into_iter()
+            .enumerate()
+            .map(|(index, number)| {
+                incremental_test_quad(
+                    ["urn:first", "urn:second", "urn:duplicate"][index],
+                    Literal::new_typed_literal(number, datatype.clone()),
+                )
+            })
+            .collect::<Vec<_>>();
+        let query = format!("SELECT {NUMERIC_AGGREGATE_PROJECTION} WHERE {{ ?s ?p ?value }}");
+        let mut state = SparqlEvaluator::new()
+            .parse_query(&query)?
+            .on_store(&store)
+            .execute_incremental_results()?;
+        for value in &values {
+            store.insert(value.clone())?;
+            assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
+        }
+        let large = incremental_test_quad("urn:temporary-float", Literal::from(1e30));
+        store.insert(large.clone())?;
+        let IncrementalQueryResults::Solutions(rows) = state.results()? else {
+            unreachable!("expected SELECT results");
+        };
+        assert_eq!(rows.count(), 1);
+        store.remove(&large)?;
+        assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
+        for value in &values {
+            store.remove(value)?;
+            assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn incremental_sum_avg_preserve_duplicates_after_large_float_deletions()
+-> Result<(), Box<dyn Error>> {
+    for (datatype, large) in [(xsd::FLOAT, "1e20"), (xsd::DOUBLE, "1e16")] {
+        for optimized in [false, true] {
+            let store = Store::new()?;
+            let query = format!("SELECT {NUMERIC_AGGREGATE_PROJECTION} WHERE {{ ?s ?p ?value }}");
+            let evaluator = if optimized {
+                SparqlEvaluator::new()
+            } else {
+                SparqlEvaluator::new().without_optimizations()
+            };
+            let mut state = evaluator
+                .parse_query(&query)?
+                .on_store(&store)
+                .execute_incremental_results()?;
+            let values = [
+                large.to_owned(),
+                "1".into(),
+                format!("-{large}"),
+                "1".into(),
+            ]
+            .into_iter()
+            .enumerate()
+            .map(|(index, value)| {
+                incremental_test_quad(
+                    ["urn:large", "urn:small", "urn:negative", "urn:duplicate"][index],
+                    Literal::new_typed_literal(value, datatype.clone()),
+                )
+            })
+            .collect::<Vec<_>>();
+            for value in &values {
+                store.insert(value.clone())?;
+            }
+            let IncrementalQueryResults::Solutions(rows) = state.results()? else {
+                unreachable!("expected SELECT results");
+            };
+            assert_eq!(rows.count(), 1);
+            // Rounded intermediate results must not discard the two stored copies of 1.
+            store.remove(&values[0])?;
+            store.remove(&values[2])?;
+            assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
+            for index in [1, 3] {
+                store.remove(&values[index])?;
+                assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn incremental_sum_avg_do_not_drift_after_repeated_float_updates() -> Result<(), Box<dyn Error>> {
+    for datatype in [xsd::FLOAT, xsd::DOUBLE] {
+        let store = Store::new()?;
+        let query = format!("SELECT {NUMERIC_AGGREGATE_PROJECTION} WHERE {{ ?s ?p ?value }}");
+        store.insert(incremental_test_quad(
+            "urn:small",
+            Literal::new_typed_literal("0.1", datatype.clone()),
+        ))?;
+        let mut state = SparqlEvaluator::new()
+            .parse_query(&query)?
+            .on_store(&store)
+            .execute_incremental_results()?;
+        assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
+        for large in ["1e16", "1e20", "-1e20", "-1e16"] {
+            let value = incremental_test_quad(
+                "urn:large",
+                Literal::new_typed_literal(large, datatype.clone()),
+            );
+            store.insert(value.clone())?;
+            let IncrementalQueryResults::Solutions(rows) = state.results()? else {
+                unreachable!("expected SELECT results");
+            };
+            assert_eq!(rows.count(), 1);
+            store.remove(&value)?;
+            assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn incremental_sum_avg_restore_integer_bits_after_double_deletion() -> Result<(), Box<dyn Error>> {
+    let store = Store::new()?;
+    let query = format!("SELECT {NUMERIC_AGGREGATE_PROJECTION} WHERE {{ ?s ?p ?value }}");
+    store.insert(incremental_test_quad(
+        "urn:integer",
+        Literal::from((1_i64 << 53) + 1),
+    ))?;
+    let floating = incremental_test_quad("urn:double", Literal::from(-9_007_199_254_740_992.0));
+    store.insert(floating.clone())?;
+    let mut state = SparqlEvaluator::new()
+        .parse_query(&query)?
+        .on_store(&store)
+        .execute_incremental_results()?;
+    let IncrementalQueryResults::Solutions(rows) = state.results()? else {
+        unreachable!("expected SELECT results");
+    };
+    assert_eq!(rows.count(), 1);
+    store.remove(&floating)?;
+    assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
     Ok(())
 }
 

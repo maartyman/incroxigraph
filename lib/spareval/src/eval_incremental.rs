@@ -5,7 +5,7 @@ use super::{
     project_input_tuple, project_output_tuple, put_pattern_value,
 };
 use crate::dataset::ExpressionTerm;
-use crate::expression::{ExpressionEvaluator, find_volatile_function};
+use crate::expression::{ExpressionEvaluator, NumericBinaryOperands, find_volatile_function};
 use crate::{
     CancellationToken, Delta, DeltaKind, IncrementalQueryableDataset, InternalQuad,
     QueryEvaluationError, QuerySolution,
@@ -1291,7 +1291,7 @@ impl<T: Clone + Eq + Hash> AccumulatorWrapper<'_, T> {
                 ..
             } => {
                 if let Some(value) = evaluator(tuple)? {
-                    accumulator.accumulate(value, kind)?;
+                    update_distinct_count(&mut accumulator.values, value, kind)?;
                 }
             }
             Self::MinMaxExpression {
@@ -1383,66 +1383,58 @@ fn update_distinct_count<T: Eq + Hash>(
 
 #[derive(Default)]
 struct NumericAccumulator {
-    sum: Double,
-    // Promotion order: integer, decimal, float, double. Their sum is AVG's denominator.
-    datatype_counts: [u64; 4],
-    distinct: Option<FxHashMap<ExpressionTerm, u64>>,
+    values: FxHashMap<ExpressionTerm, u64>,
+    distinct: bool,
 }
 
 impl NumericAccumulator {
     fn new(distinct: bool) -> Self {
         Self {
-            distinct: distinct.then(FxHashMap::default),
+            distinct,
             ..Self::default()
         }
     }
 
-    fn accumulate(
-        &mut self,
-        value: ExpressionTerm,
-        kind: DeltaKind,
-    ) -> Result<(), QueryEvaluationError> {
-        let (number, datatype) = match &value {
-            ExpressionTerm::IntegerLiteral(value) => (Double::from(*value), 0),
-            ExpressionTerm::DecimalLiteral(value) => (Double::from(*value), 1),
-            ExpressionTerm::FloatLiteral(value) => (Double::from(*value), 2),
-            ExpressionTerm::DoubleLiteral(value) => (*value, 3),
-            _ => return Ok(()),
-        };
-        if let Some(counts) = &mut self.distinct
-            && !update_distinct_count(counts, value, kind)?
-        {
-            return Ok(());
-        }
-        // DISTINCT reaches this only for first additions and last deletions.
-        update_count(&mut self.datatype_counts[datatype], kind)?;
-        self.sum = match kind {
-            DeltaKind::Addition => self.sum + number,
-            DeltaKind::Deletion => self.sum - number,
-        };
-        if self.datatype_counts.iter().all(|&count| count == 0) {
-            self.sum = Double::default();
-        }
-        Ok(())
-    }
-
     fn finish(&self, average: bool) -> Option<ExpressionTerm> {
-        let count = self.datatype_counts.iter().sum::<u64>();
-        if count == 0 {
-            return Some(ExpressionTerm::IntegerLiteral(0.into()));
+        let mut sum = ExpressionTerm::IntegerLiteral(Integer::default());
+        let mut count = 0;
+        for (value, &frequency) in &self.values {
+            let frequency = if self.distinct { 1 } else { frequency };
+            count += frequency;
+            for _ in 0..frequency {
+                sum = match NumericBinaryOperands::new(sum, value.clone())? {
+                    NumericBinaryOperands::Integer(a, b) => {
+                        ExpressionTerm::IntegerLiteral(a.checked_add(b)?)
+                    }
+                    NumericBinaryOperands::Decimal(a, b) => {
+                        ExpressionTerm::DecimalLiteral(a.checked_add(b)?)
+                    }
+                    NumericBinaryOperands::Float(a, b) => ExpressionTerm::FloatLiteral(a + b),
+                    NumericBinaryOperands::Double(a, b) => ExpressionTerm::DoubleLiteral(a + b),
+                    #[cfg(feature = "sep-0002")]
+                    _ => return None,
+                };
+            }
         }
-        let divisor = Integer::from(i64::try_from(if average { count } else { 1 }).ok()?);
-        Some(
-            match self.datatype_counts.iter().rposition(|&count| count != 0)? {
-                0 if !average => ExpressionTerm::IntegerLiteral(Integer::try_from(self.sum).ok()?),
-                0 | 1 => ExpressionTerm::DecimalLiteral(
-                    Decimal::try_from(self.sum).ok()?.checked_div(divisor)?,
-                ),
-                2 => ExpressionTerm::FloatLiteral(Float::from(self.sum) / Float::from(divisor)),
-                3 => ExpressionTerm::DoubleLiteral(self.sum / Double::from(divisor)),
-                _ => return None,
-            },
-        )
+        if !average || count == 0 {
+            return Some(sum);
+        }
+        let count = Integer::from(i64::try_from(count).ok()?);
+        Some(match sum {
+            ExpressionTerm::IntegerLiteral(sum) => {
+                ExpressionTerm::DecimalLiteral(Decimal::from(sum).checked_div(count)?)
+            }
+            ExpressionTerm::DecimalLiteral(sum) => {
+                ExpressionTerm::DecimalLiteral(sum.checked_div(count)?)
+            }
+            ExpressionTerm::FloatLiteral(sum) => {
+                ExpressionTerm::FloatLiteral(sum / Float::from(count))
+            }
+            ExpressionTerm::DoubleLiteral(sum) => {
+                ExpressionTerm::DoubleLiteral(sum / Double::from(count))
+            }
+            _ => return None,
+        })
     }
 }
 
