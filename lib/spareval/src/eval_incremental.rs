@@ -13,6 +13,7 @@ use crate::{
 use hashbrown::{Equivalent, HashMap};
 use oxrdf::{Term, Variable};
 use oxsdatatypes::{DayTimeDuration, Decimal, Double, Float, Integer};
+use oxstr::OxString;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use spargebra::term::{GroundTerm, NamedNodePattern, TermPattern};
 use spargebra::vocab::sparql;
@@ -1048,6 +1049,33 @@ impl<'a, D: IncrementalQueryableDataset<'a>> SimpleIncrementalEvaluator<'a, D> {
                         evaluator: Rc::clone(&evaluator),
                         accumulator: Box::new(MinMaxAccumulator::new(ordering)),
                     })
+                } else if *name == sparql::AGG_SAMPLE {
+                    let evaluator = self.evaluator.expression_evaluator(
+                        expr,
+                        encoded_variables,
+                        stat_children,
+                    )?;
+                    Box::new(move || AccumulatorWrapper::SampleExpression {
+                        evaluator: Rc::clone(&evaluator),
+                        accumulator: Box::default(),
+                    })
+                } else if *name == sparql::AGG_GROUP_CONCAT {
+                    let evaluator = self.evaluator.expression_evaluator(
+                        expr,
+                        encoded_variables,
+                        stat_children,
+                    )?;
+                    let separator: Rc<str> =
+                        Rc::from(scalarvals.get("separator").map_or(" ", OxString::as_str));
+                    let is_distinct = *distinct;
+                    Box::new(move || AccumulatorWrapper::GroupConcatExpression {
+                        evaluator: Rc::clone(&evaluator),
+                        accumulator: Box::new(GroupConcatAccumulator {
+                            counts: FxHashMap::default(),
+                            separator: Rc::clone(&separator),
+                            distinct: is_distinct,
+                        }),
+                    })
                 } else {
                     return Err(QueryEvaluationError::Unexpected(Box::new(
                         std::io::Error::new(
@@ -1216,6 +1244,14 @@ enum AccumulatorWrapper<'a, T> {
         evaluator: ExpressionEvaluator<'a, InternalTuple<T>, ExpressionTerm, QueryEvaluationError>,
         accumulator: Box<MinMaxAccumulator>,
     },
+    SampleExpression {
+        evaluator: ExpressionEvaluator<'a, InternalTuple<T>, ExpressionTerm, QueryEvaluationError>,
+        accumulator: Box<SampleAccumulator>,
+    },
+    GroupConcatExpression {
+        evaluator: ExpressionEvaluator<'a, InternalTuple<T>, ExpressionTerm, QueryEvaluationError>,
+        accumulator: Box<GroupConcatAccumulator>,
+    },
 }
 
 impl<T: Clone + Eq + Hash> AccumulatorWrapper<'_, T> {
@@ -1266,6 +1302,20 @@ impl<T: Clone + Eq + Hash> AccumulatorWrapper<'_, T> {
                     accumulator.accumulate(value, kind)?;
                 }
             }
+            Self::SampleExpression {
+                evaluator,
+                accumulator,
+            } => {
+                if let Some(value) = evaluator(tuple)? {
+                    update_distinct_count(&mut accumulator.counts, value, kind)?;
+                }
+            }
+            Self::GroupConcatExpression {
+                evaluator,
+                accumulator,
+            } => {
+                update_distinct_count(&mut accumulator.counts, evaluator(tuple)?, kind)?;
+            }
         }
         Ok(())
     }
@@ -1286,6 +1336,8 @@ impl<T: Clone + Eq + Hash> AccumulatorWrapper<'_, T> {
                 return accumulator.finish(*average);
             }
             Self::MinMaxExpression { accumulator, .. } => return accumulator.finish(),
+            Self::SampleExpression { accumulator, .. } => return accumulator.finish(),
+            Self::GroupConcatExpression { accumulator, .. } => return accumulator.finish(),
         };
         Some(ExpressionTerm::IntegerLiteral(count.ok()?.into()))
     }
@@ -1446,6 +1498,57 @@ impl MinMaxAccumulator {
             })
             .cloned();
         self.current.clone()
+    }
+}
+
+#[derive(Default)]
+struct SampleAccumulator {
+    counts: FxHashMap<ExpressionTerm, u64>,
+    current: Option<ExpressionTerm>,
+}
+
+impl SampleAccumulator {
+    fn finish(&mut self) -> Option<ExpressionTerm> {
+        // Keep the sample while any copy remains, including reinsertion before flush.
+        if self
+            .current
+            .as_ref()
+            .is_none_or(|value| !self.counts.contains_key(value))
+        {
+            self.current = self.counts.keys().next().cloned();
+        }
+        self.current.clone()
+    }
+}
+
+struct GroupConcatAccumulator {
+    counts: FxHashMap<Option<ExpressionTerm>, u64>,
+    separator: Rc<str>,
+    distinct: bool,
+}
+
+impl GroupConcatAccumulator {
+    fn finish(&self) -> Option<ExpressionTerm> {
+        let mut result = String::new();
+        let mut first = true;
+        for (value, &count) in &self.counts {
+            let value = match value.as_ref()? {
+                ExpressionTerm::StringLiteral(value)
+                | ExpressionTerm::LangStringLiteral { value, .. } => value,
+                #[cfg(feature = "sparql-12")]
+                ExpressionTerm::DirLangStringLiteral { value, .. } => value,
+                _ => return None,
+            };
+            for _ in 0..if self.distinct { 1 } else { count } {
+                if first {
+                    first = false;
+                } else {
+                    result.push_str(&self.separator);
+                }
+                result.push_str(value);
+            }
+        }
+        Some(ExpressionTerm::StringLiteral(result.into()))
     }
 }
 

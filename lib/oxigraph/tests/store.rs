@@ -605,6 +605,324 @@ fn incremental_min_max_keep_cached_extrema_until_flush() -> Result<(), Box<dyn E
 }
 
 #[test]
+fn incremental_sample_selects_a_bound_value_per_group() -> Result<(), Box<dyn Error>> {
+    let store = Store::new()?;
+    let mut state = SparqlEvaluator::new()
+        .parse_query(
+            "SELECT ?team (SAMPLE(?value) AS ?sample) (SAMPLE(DISTINCT ?value) AS ?distinct_sample)
+             WHERE { VALUES (?team ?value) {
+                 (1 UNDEF) (1 <urn:a>) (1 \"a\"@en) (2 4) (2 4) (3 UNDEF)
+             } } GROUP BY ?team",
+        )?
+        .on_store(&store)
+        .execute_incremental_results()?;
+    let IncrementalQueryResults::Solutions(rows) = state.results()? else {
+        unreachable!("expected SELECT results");
+    };
+    let rows = rows.collect::<Vec<_>>();
+    assert_eq!(rows.len(), 3);
+    for row in rows {
+        for variable in ["sample", "distinct_sample"] {
+            if row.get("team") == Some(&Literal::from(1).into()) {
+                assert!(
+                    [
+                        Term::from(NamedNode::new("urn:a")?),
+                        Term::from(Literal::new_language_tagged_literal("a", "en")?),
+                    ]
+                    .iter()
+                    .any(|value| row.get(variable) == Some(value))
+                );
+            } else if row.get("team") == Some(&Literal::from(2).into()) {
+                assert_eq!(row.get(variable), Some(&Literal::from(4).into()));
+            } else {
+                assert_eq!(row.get("team"), Some(&Literal::from(3).into()));
+                assert_eq!(row.get(variable), None);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn incremental_sample_keeps_a_live_value_until_its_last_deletion() -> Result<(), Box<dyn Error>> {
+    for distinct in ["", "DISTINCT "] {
+        for optimized in [false, true] {
+            let store = Store::new()?;
+            let evaluator = if optimized {
+                SparqlEvaluator::new()
+            } else {
+                SparqlEvaluator::new().without_optimizations()
+            };
+            let mut state = evaluator
+                .parse_query(&format!(
+                    "SELECT (SAMPLE({distinct}?value) AS ?sample) WHERE {{ ?s ?p ?value }}"
+                ))?
+                .on_store(&store)
+                .execute_incremental_deltas()?;
+            assert_eq!(solution_deltas(&mut state, "sample")?, [(true, None)]);
+            let values = [1, 1, 2, 3]
+                .into_iter()
+                .enumerate()
+                .map(|(index, value)| {
+                    incremental_test_quad(
+                        ["urn:first", "urn:duplicate", "urn:second", "urn:third"][index],
+                        Literal::from(value),
+                    )
+                })
+                .collect::<Vec<_>>();
+            store.insert(values[0].clone())?;
+            assert_eq!(
+                solution_deltas(&mut state, "sample")?,
+                [(false, None), (true, Some(Literal::from(1).into()))]
+            );
+            for value in &values[1..] {
+                store.insert(value.clone())?;
+                assert!(solution_deltas(&mut state, "sample")?.is_empty());
+            }
+            store.remove(&values[0])?;
+            assert!(solution_deltas(&mut state, "sample")?.is_empty());
+            store.remove(&values[1])?;
+            let changes = solution_deltas(&mut state, "sample")?;
+            assert_eq!(changes.len(), 2);
+            assert_eq!(changes[0], (false, Some(Literal::from(1).into())));
+            let (addition, Some(selected)) = &changes[1] else {
+                panic!("expected a replacement sample");
+            };
+            assert!(*addition);
+            assert!(values[2..].iter().any(|value| &value.object == selected));
+            for value in &values[2..] {
+                if &value.object != selected {
+                    store.remove(value)?;
+                }
+            }
+            assert!(solution_deltas(&mut state, "sample")?.is_empty());
+            let selected_quad = values
+                .iter()
+                .find(|value| &value.object == selected)
+                .unwrap();
+            // The chosen value still exists when these separate commits are flushed together.
+            store.remove(selected_quad)?;
+            store.insert(selected_quad.clone())?;
+            assert!(solution_deltas(&mut state, "sample")?.is_empty());
+            store.remove(selected_quad)?;
+            assert_eq!(
+                solution_deltas(&mut state, "sample")?,
+                [(false, Some(selected.clone())), (true, None)]
+            );
+        }
+    }
+    Ok(())
+}
+
+fn concat_parts(value: Option<&Term>, separator: &str) -> Option<Vec<String>> {
+    let Term::Literal(value) = value? else {
+        panic!("GROUP_CONCAT must produce a string");
+    };
+    assert_eq!(value.datatype(), &xsd::STRING);
+    let mut parts = value
+        .value()
+        .split(separator)
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    parts.sort();
+    Some(parts)
+}
+
+fn assert_group_concat_snapshot(
+    store: &Store,
+    state: &mut StoreIncrementalQueryResultsState,
+    query: &str,
+    separator: &str,
+) -> Result<(), Box<dyn Error>> {
+    let normalize = |team: Option<&Term>, concat: Option<&Term>, distinct: Option<&Term>| {
+        (
+            team.cloned(),
+            concat_parts(concat, separator),
+            concat_parts(distinct, separator),
+        )
+    };
+    let IncrementalQueryResults::Solutions(rows) = state.results()? else {
+        unreachable!("expected SELECT results");
+    };
+    let mut actual = rows
+        .map(|row| {
+            normalize(
+                row.get("team"),
+                row.get("concat"),
+                row.get("distinct_concat"),
+            )
+        })
+        .collect::<Vec<_>>();
+    let QueryResults::Solutions(rows) = SparqlEvaluator::new()
+        .parse_query(query)?
+        .on_store(store)
+        .execute()?
+    else {
+        unreachable!("expected SELECT results");
+    };
+    let mut expected = rows
+        .map(|row| {
+            let row = row?;
+            Ok(normalize(
+                row.get("team"),
+                row.get("concat"),
+                row.get("distinct_concat"),
+            ))
+        })
+        .collect::<Result<Vec<_>, incroxigraph::sparql::QueryEvaluationError>>()?;
+    actual.sort_by_cached_key(|row| format!("{row:?}"));
+    expected.sort_by_cached_key(|row| format!("{row:?}"));
+    assert_eq!(
+        actual, expected,
+        "incremental GROUP_CONCAT mismatch: {query}"
+    );
+    Ok(())
+}
+
+const GROUP_CONCAT_PROJECTION: &str = "(GROUP_CONCAT(?value; SEPARATOR=\"|\") AS ?concat)
+    (GROUP_CONCAT(DISTINCT ?value; SEPARATOR=\"|\") AS ?distinct_concat)";
+
+#[test]
+fn incremental_group_concat_finite_inputs_and_separators() -> Result<(), Box<dyn Error>> {
+    for values in [
+        "",
+        "\"a\" \"b\" \"a\"",
+        "\"\" \"a\" \"b\"",
+        "\"a\"@en \"a\"@fr \"a\"",
+        #[cfg(feature = "rdf-12")]
+        "\"a\"@en--ltr \"a\"@en--rtl \"a\"@en",
+        "UNDEF \"a\"",
+        "1 \"a\"",
+        "<urn:a> \"a\"",
+    ] {
+        for separator in ["|", " ", "::"] {
+            let store = Store::new()?;
+            let projection = if separator == " " {
+                GROUP_CONCAT_PROJECTION.replace("; SEPARATOR=\"|\"", "")
+            } else {
+                GROUP_CONCAT_PROJECTION.replace('|', separator)
+            };
+            let query = format!("SELECT {projection} WHERE {{ VALUES ?value {{ {values} }} }}");
+            let mut state = SparqlEvaluator::new()
+                .parse_query(&query)?
+                .on_store(&store)
+                .execute_incremental_results()?;
+            assert_group_concat_snapshot(&store, &mut state, &query, separator)?;
+        }
+    }
+    let store = Store::new()?;
+    // An empty separator concatenates directly; STR handles non-string inputs.
+    let query = "SELECT (GROUP_CONCAT(STR(?value); SEPARATOR=\"\") AS ?concat)
+        WHERE { VALUES ?value { 1 1 1 } }";
+    let mut state = SparqlEvaluator::new()
+        .parse_query(query)?
+        .on_store(&store)
+        .execute_incremental_results()?;
+    assert_aggregate_snapshot(&store, &mut state, query, &["concat"])?;
+    Ok(())
+}
+
+#[test]
+fn incremental_group_concat_tracks_groups_duplicates_and_deletions() -> Result<(), Box<dyn Error>> {
+    for grouped in [false, true] {
+        for optimized in [false, true] {
+            let store = Store::new()?;
+            let values = [
+                Literal::from("a"),
+                Literal::from("b"),
+                Literal::from("a"),
+                Literal::new_language_tagged_literal("a", "en")?,
+                Literal::from(1),
+            ]
+            .into_iter()
+            .enumerate()
+            .map(|(index, value)| {
+                Quad::new(
+                    NamedNode::new_unchecked(format!("urn:concat:{index}")),
+                    NamedNode::new_unchecked("urn:value"),
+                    value,
+                    GraphName::DefaultGraph,
+                )
+            })
+            .collect::<Vec<_>>();
+            for (index, value) in values.iter().enumerate() {
+                store.insert(Quad {
+                    predicate: NamedNode::new("urn:team")?,
+                    object: Literal::from(if index % 2 == 0 { "red" } else { "blue" }).into(),
+                    ..value.clone()
+                })?;
+            }
+            let query = if grouped {
+                format!(
+                    "SELECT ?team {GROUP_CONCAT_PROJECTION} WHERE {{ ?s <urn:value> ?value; <urn:team> ?team }} GROUP BY ?team"
+                )
+            } else {
+                format!("SELECT {GROUP_CONCAT_PROJECTION} WHERE {{ ?s <urn:value> ?value }}")
+            };
+            let evaluator = if optimized {
+                SparqlEvaluator::new()
+            } else {
+                SparqlEvaluator::new().without_optimizations()
+            };
+            let mut state = evaluator
+                .parse_query(&query)?
+                .on_store(&store)
+                .execute_incremental_results()?;
+            assert_group_concat_snapshot(&store, &mut state, &query, "|")?;
+            for value in &values {
+                store.insert(value.clone())?;
+                assert_group_concat_snapshot(&store, &mut state, &query, "|")?;
+            }
+            // Removing the invalid value first restores a string result for the remaining rows.
+            for value in values.iter().rev() {
+                store.remove(value)?;
+                assert_group_concat_snapshot(&store, &mut state, &query, "|")?;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn incremental_group_concat_distinct_emits_only_membership_changes() -> Result<(), Box<dyn Error>> {
+    let store = Store::new()?;
+    let mut state = SparqlEvaluator::new()
+        .parse_query("SELECT (GROUP_CONCAT(DISTINCT ?value) AS ?concat) WHERE { ?s ?p ?value }")?
+        .on_store(&store)
+        .execute_incremental_deltas()?;
+    assert_eq!(
+        solution_deltas(&mut state, "concat")?,
+        [(true, Some(Literal::from("").into()))]
+    );
+    let first = incremental_test_quad("urn:first", Literal::from("a"));
+    let duplicate = incremental_test_quad("urn:duplicate", Literal::from("a"));
+    store.insert(first.clone())?;
+    assert_eq!(
+        solution_deltas(&mut state, "concat")?,
+        [
+            (false, Some(Literal::from("").into())),
+            (true, Some(Literal::from("a").into()))
+        ]
+    );
+    store.insert(duplicate.clone())?;
+    assert!(solution_deltas(&mut state, "concat")?.is_empty());
+    store.remove(&first)?;
+    assert!(solution_deltas(&mut state, "concat")?.is_empty());
+    store.remove(&duplicate)?;
+    store.insert(duplicate.clone())?;
+    assert!(solution_deltas(&mut state, "concat")?.is_empty());
+    store.remove(&duplicate)?;
+    assert_eq!(
+        solution_deltas(&mut state, "concat")?,
+        [
+            (false, Some(Literal::from("a").into())),
+            (true, Some(Literal::from("").into()))
+        ]
+    );
+    Ok(())
+}
+
+#[test]
 fn incremental_union_preserves_duplicates_and_polls_live_branches() -> Result<(), Box<dyn Error>> {
     let store = Store::new()?;
     let mut state = SparqlEvaluator::new()
