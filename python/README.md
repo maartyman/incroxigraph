@@ -31,12 +31,15 @@ initial boolean and subsequent changes. Returned snapshots and batches own their
 data. Use live handles on the thread that created them and close them with a
 context manager or `close()`.
 
-The current incremental evaluator supports quad patterns, joins, projection and
-VALUES. Optimized plans containing unsupported operators, and incremental DESCRIBE,
-raise `NotImplementedError`. Reads process pending work synchronously.
+The current incremental evaluator supports quad patterns, joins, FILTER, OPTIONAL,
+MINUS, UNION, projection, VALUES and GROUP BY with COUNT, SUM, AVG, MIN, MAX,
+SAMPLE and GROUP_CONCAT. DISTINCT aggregate arguments and GROUP_CONCAT separators
+are supported. Unsupported operators remaining in the optimized plan, such as
+result-level DISTINCT and ORDER BY, and incremental DESCRIBE raise
+`NotImplementedError`. Reads process pending work synchronously.
 
 The [incremental API guide](https://github.com/maartyman/incroxigraph/blob/main/python/docs/incremental.rst)
-contains result types, batching behavior and lifecycle details.
+contains result types, batching behavior, expression restrictions and lifecycle details.
 
 Pyincroxigraph and Pyoxigraph have separate RDF classes. When using both packages,
 exchange RDF through serialization or explicitly convert their terms.

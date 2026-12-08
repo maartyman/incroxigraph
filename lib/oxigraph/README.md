@@ -122,9 +122,14 @@ Complete snapshots borrow the state: finish using a snapshot before calling `res
 If you need an explicit type for a store-bound state, use `StoreIncrementalQueryResultsState` or `StoreIncrementalQueryDeltasState`.
 For example, a struct can store the results handle in a field of type `StoreIncrementalQueryResultsState`.
 
-The current incremental evaluator supports quad patterns, joins, projection and
-VALUES. Optimized plans containing unsupported operators return errors. Ordinary
-queries use the broader SPARQL implementation.
+The current incremental evaluator supports quad patterns, joins, FILTER, OPTIONAL,
+MINUS, UNION, projection, VALUES and GROUP BY with COUNT, SUM, AVG, MIN, MAX,
+SAMPLE and GROUP_CONCAT. DISTINCT aggregate arguments and GROUP_CONCAT separators
+are supported. Result-level DISTINCT, ORDER BY and other unsupported operators
+remaining in the optimized plan return errors. See the
+[evaluator limits](https://github.com/maartyman/incroxigraph/blob/main/lib/spareval/README.md#current-limits) for expression restrictions
+and the full list of unsupported operators. Ordinary queries use the broader
+SPARQL implementation.
 
 ## Build from source
 
