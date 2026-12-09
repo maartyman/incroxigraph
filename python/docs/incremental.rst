@@ -107,11 +107,21 @@ Subscriptions are in-process state associated with the store instance and its sh
 handles. They are not a persistent change log, do not resume after reopening the database,
 and do not watch an independently opened database in another process.
 
-The current incremental evaluator implements quad patterns, joins, projection, and VALUES.
-Optimized plans containing unsupported operators, including FILTER, OPTIONAL, UNION,
-MINUS, BIND, DISTINCT, aggregates, ORDER BY, LIMIT/OFFSET, property paths, or SERVICE,
-raise ``NotImplementedError``. Incremental DESCRIBE is unsupported. Optimization can remove
-some operators before evaluation. Ordinary queries retain the broader SPARQL implementation.
+The incremental evaluator supports quad patterns, joins, FILTER, OPTIONAL, MINUS, UNION,
+projection, VALUES and GROUP BY with COUNT, SUM, AVG, MIN, MAX, SAMPLE and GROUP_CONCAT.
+DISTINCT aggregate arguments, including ``COUNT(DISTINCT *)``, and GROUP_CONCAT separators
+are supported. Aggregate DISTINCT is separate from result-level ``SELECT DISTINCT``.
+
+FILTER and OPTIONAL conditions and aggregate arguments must not contain EXISTS or NOT EXISTS.
+OPTIONAL conditions and aggregate arguments must also avoid volatile functions: RAND, UUID,
+STRUUID, BNODE without arguments, and registered custom scalar functions. Custom aggregate
+functions are unsupported, even though the query options accept their registration.
+
+Optimized plans retaining BIND, result-level DISTINCT or REDUCED, ORDER BY, LIMIT/OFFSET,
+property paths, SERVICE, LATERAL, or GRAPH operators raise ``NotImplementedError``.
+Simple GRAPH patterns can work when planning reduces them to graph-qualified quad patterns.
+Incremental DESCRIBE is unsupported. Optimization can remove some operators before evaluation.
+Ordinary queries retain the broader SPARQL implementation.
 
 This release exposes synchronous polling. Asynchronous snapshot and delta streams are
 reserved for a later release.

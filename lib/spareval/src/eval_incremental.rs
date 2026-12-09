@@ -1,25 +1,33 @@
 use super::{
     EvalDataset, EvalNodeWithStats, InternalBooleanExpressionEvaluator, InternalTuple,
-    SimpleEvaluator, Timer, TupleSelector, are_compatible_and_not_disjointed,
+    SimpleEvaluator, Timer, TupleSelector, are_compatible_and_not_disjointed, cmp_terms,
     encode_initial_bindings, encode_projection, encode_variable, eval_node_label,
     project_input_tuple, project_output_tuple, put_pattern_value,
 };
+use crate::dataset::ExpressionTerm;
+use crate::expression::{ExpressionEvaluator, NumericBinaryOperands, find_volatile_function};
 use crate::{
     CancellationToken, Delta, DeltaKind, IncrementalQueryableDataset, InternalQuad,
     QueryEvaluationError, QuerySolution,
 };
+use hashbrown::{Equivalent, HashMap};
 use oxrdf::{Term, Variable};
-use oxsdatatypes::DayTimeDuration;
-use rustc_hash::FxHashMap;
+use oxsdatatypes::{DayTimeDuration, Decimal, Double, Float, Integer};
+use oxstr::OxString;
+use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use spargebra::term::{GroundTerm, NamedNodePattern, TermPattern};
+use spargebra::vocab::sparql;
 use sparopt::algebra::{
-    Expression, JoinAlgorithm, LeftJoinAlgorithm, MinusAlgorithm, QueryExpression,
+    AggregateExpression, Expression, JoinAlgorithm, LeftJoinAlgorithm, MinusAlgorithm,
+    QueryExpression,
 };
 use sparopt::does_contain_exists;
 use std::cell::Cell;
+use std::cmp::Ordering as CmpOrdering;
 use std::collections::VecDeque;
+use std::collections::hash_map::Entry;
 use std::future::Future;
-use std::hash::Hash;
+use std::hash::{Hash, Hasher};
 use std::iter::{empty, once};
 use std::pin::Pin;
 use std::rc::Rc;
@@ -563,6 +571,8 @@ impl<'a, D: IncrementalQueryableDataset<'a>> SimpleIncrementalEvaluator<'a, D> {
                 stat_children,
             ),
             QueryExpression::Filter { inner, expression } => {
+                // HAVING is a Filter over Group. GroupIterator emits the old group's
+                // deletion and the new group's addition, each filtered by its own values.
                 self.filter_evaluator(inner, expression, encoded_variables, stat_children)
             }
             QueryExpression::Union { inner } => {
@@ -571,6 +581,17 @@ impl<'a, D: IncrementalQueryableDataset<'a>> SimpleIncrementalEvaluator<'a, D> {
             QueryExpression::Project { inner, variables } => {
                 self.project_evaluator(inner, variables, encoded_variables, stat_children)
             }
+            QueryExpression::Group {
+                inner,
+                aggregates,
+                variables,
+            } => self.group_evaluator(
+                inner,
+                aggregates,
+                variables,
+                encoded_variables,
+                stat_children,
+            ),
             QueryExpression::Path { .. }
             | QueryExpression::Graph { .. }
             | QueryExpression::Extend { .. }
@@ -578,7 +599,6 @@ impl<'a, D: IncrementalQueryableDataset<'a>> SimpleIncrementalEvaluator<'a, D> {
             | QueryExpression::Distinct { .. }
             | QueryExpression::Reduced { .. }
             | QueryExpression::Slice { .. }
-            | QueryExpression::Group { .. }
             | QueryExpression::Service { .. } => {
                 Err(unsupported_incremental_pattern(query_expression))
             }
@@ -935,6 +955,190 @@ impl<'a, D: IncrementalQueryableDataset<'a>> SimpleIncrementalEvaluator<'a, D> {
             }))
         }))
     }
+
+    fn accumulator_builder(
+        &self,
+        aggregate: &AggregateExpression,
+        encoded_variables: &mut Vec<Variable>,
+        stat_children: &mut Vec<Rc<EvalNodeWithStats>>,
+    ) -> Result<AccumulatorBuilder<'a, D::InternalTerm>, QueryEvaluationError> {
+        Ok(match aggregate {
+            AggregateExpression::CountSolutions { distinct } => {
+                if *distinct {
+                    Box::new(|| AccumulatorWrapper::CountDistinctTuple {
+                        counts: FxHashMap::default(),
+                    })
+                } else {
+                    Box::new(|| AccumulatorWrapper::CountTuple { count: 0 })
+                }
+            }
+            AggregateExpression::FunctionCall {
+                name,
+                distinct,
+                expr,
+                scalarvals,
+            } => {
+                // A deletion reevaluates the expression on the same input row.
+                if does_contain_exists(expr)
+                    || find_volatile_function(expr, &self.evaluator.custom_functions).is_some()
+                {
+                    return Err(QueryEvaluationError::Unexpected(Box::new(
+                        std::io::Error::new(
+                            std::io::ErrorKind::Unsupported,
+                            format!("incremental GROUP does not support {aggregate:?}"),
+                        ),
+                    )));
+                }
+                if *name == sparql::AGG_COUNT {
+                    if let Some(evaluator) = self.evaluator.internal_expression_evaluator(
+                        expr,
+                        encoded_variables,
+                        stat_children,
+                    )? {
+                        return Ok(if *distinct {
+                            Box::new(move || AccumulatorWrapper::CountDistinctInternal {
+                                evaluator: Rc::clone(&evaluator),
+                                counts: FxHashMap::default(),
+                            })
+                        } else {
+                            Box::new(move || AccumulatorWrapper::CountInternal {
+                                evaluator: Rc::clone(&evaluator),
+                                count: 0,
+                            })
+                        });
+                    }
+                    let evaluator = self.evaluator.expression_evaluator(
+                        expr,
+                        encoded_variables,
+                        stat_children,
+                    )?;
+                    if *distinct {
+                        Box::new(move || AccumulatorWrapper::CountDistinctExpression {
+                            evaluator: Rc::clone(&evaluator),
+                            counts: FxHashMap::default(),
+                        })
+                    } else {
+                        Box::new(move || AccumulatorWrapper::CountExpression {
+                            evaluator: Rc::clone(&evaluator),
+                            count: 0,
+                        })
+                    }
+                } else if *name == sparql::AGG_SUM || *name == sparql::AGG_AVG {
+                    let evaluator = self.evaluator.expression_evaluator(
+                        expr,
+                        encoded_variables,
+                        stat_children,
+                    )?;
+                    let is_distinct = *distinct;
+                    let average = *name == sparql::AGG_AVG;
+                    Box::new(move || AccumulatorWrapper::NumericExpression {
+                        evaluator: Rc::clone(&evaluator),
+                        accumulator: Box::new(NumericAccumulator::new(is_distinct)),
+                        average,
+                    })
+                } else if *name == sparql::AGG_MIN || *name == sparql::AGG_MAX {
+                    let evaluator = self.evaluator.expression_evaluator(
+                        expr,
+                        encoded_variables,
+                        stat_children,
+                    )?;
+                    let ordering = if *name == sparql::AGG_MIN {
+                        CmpOrdering::Less
+                    } else {
+                        CmpOrdering::Greater
+                    };
+                    Box::new(move || AccumulatorWrapper::MinMaxExpression {
+                        evaluator: Rc::clone(&evaluator),
+                        accumulator: Box::new(MinMaxAccumulator::new(ordering)),
+                    })
+                } else if *name == sparql::AGG_SAMPLE {
+                    let evaluator = self.evaluator.expression_evaluator(
+                        expr,
+                        encoded_variables,
+                        stat_children,
+                    )?;
+                    Box::new(move || AccumulatorWrapper::SampleExpression {
+                        evaluator: Rc::clone(&evaluator),
+                        accumulator: Box::default(),
+                    })
+                } else if *name == sparql::AGG_GROUP_CONCAT {
+                    let evaluator = self.evaluator.expression_evaluator(
+                        expr,
+                        encoded_variables,
+                        stat_children,
+                    )?;
+                    let separator: Rc<str> =
+                        Rc::from(scalarvals.get("separator").map_or(" ", OxString::as_str));
+                    let is_distinct = *distinct;
+                    Box::new(move || AccumulatorWrapper::GroupConcatExpression {
+                        evaluator: Rc::clone(&evaluator),
+                        accumulator: Box::new(GroupConcatAccumulator {
+                            counts: FxHashMap::default(),
+                            separator: Rc::clone(&separator),
+                            distinct: is_distinct,
+                        }),
+                    })
+                } else {
+                    return Err(QueryEvaluationError::Unexpected(Box::new(
+                        std::io::Error::new(
+                            std::io::ErrorKind::Unsupported,
+                            format!("incremental GROUP does not support {aggregate:?}"),
+                        ),
+                    )));
+                }
+            }
+        })
+    }
+
+    fn group_evaluator(
+        &self,
+        inner: &QueryExpression,
+        aggregates: &[(Variable, AggregateExpression)],
+        variables: &[Variable],
+        encoded_variables: &mut Vec<Variable>,
+        stat_children: &mut Vec<Rc<EvalNodeWithStats>>,
+    ) -> Result<InternalTupleDeltaEvaluator<'a, D::InternalTerm>, QueryEvaluationError> {
+        let (child, child_stats) = self.query_expression_evaluator(inner, encoded_variables);
+        stat_children.push(child_stats);
+        let child = child?;
+        let key_variables = variables
+            .iter()
+            .map(|variable| encode_variable(encoded_variables, variable))
+            .collect::<Rc<[_]>>();
+        let accumulator_builders: Rc<[_]> = aggregates
+            .iter()
+            .map(|(_, aggregate)| {
+                self.accumulator_builder(aggregate, encoded_variables, stat_children)
+            })
+            .collect::<Result<_, _>>()?;
+        let accumulator_variables = aggregates
+            .iter()
+            .map(|(variable, _)| encode_variable(encoded_variables, variable))
+            .collect::<Rc<[_]>>();
+        let dataset = self.evaluator.dataset.clone();
+        Ok(Rc::new(move |from| {
+            let mut groups = HashMap::default();
+            let mut dirty_groups = FxHashSet::default();
+            if key_variables.is_empty() {
+                // The implicit group exists even when its input is empty.
+                let key = Rc::from([]);
+                groups.insert(Rc::clone(&key), Group::new(&accumulator_builders));
+                dirty_groups.insert(key);
+            }
+            Box::new(GroupIterator {
+                tuple_size: from.capacity(),
+                inner: child(from),
+                dataset: dataset.clone(),
+                key_variables: Rc::clone(&key_variables),
+                accumulator_builders: Rc::clone(&accumulator_builders),
+                accumulator_variables: Rc::clone(&accumulator_variables),
+                groups,
+                dirty_groups,
+                buffered_results: VecDeque::new(),
+                done: false,
+            })
+        }))
+    }
 }
 
 impl<'a, D: IncrementalQueryableDataset<'a>> IncrementalSelectDriver<'a, D> {
@@ -1002,6 +1206,505 @@ impl<'a, D: IncrementalQueryableDataset<'a>> IncrementalSelectDriver<'a, D> {
                 }
                 IncrementalDriverState::Pending | IncrementalDriverState::Done => {
                     return Ok(IncrementalDriverState::Item(results));
+                }
+            }
+        }
+    }
+}
+
+type AccumulatorBuilder<'a, T> = Box<dyn Fn() -> AccumulatorWrapper<'a, T> + 'a>;
+
+enum AccumulatorWrapper<'a, T> {
+    CountTuple {
+        count: u64,
+    },
+    CountDistinctTuple {
+        counts: FxHashMap<InternalTuple<T>, u64>,
+    },
+    CountInternal {
+        evaluator: ExpressionEvaluator<'a, InternalTuple<T>, T, QueryEvaluationError>,
+        count: u64,
+    },
+    CountDistinctInternal {
+        counts: FxHashMap<T, u64>,
+        evaluator: ExpressionEvaluator<'a, InternalTuple<T>, T, QueryEvaluationError>,
+    },
+    CountExpression {
+        evaluator: ExpressionEvaluator<'a, InternalTuple<T>, ExpressionTerm, QueryEvaluationError>,
+        count: u64,
+    },
+    CountDistinctExpression {
+        counts: FxHashMap<ExpressionTerm, u64>,
+        evaluator: ExpressionEvaluator<'a, InternalTuple<T>, ExpressionTerm, QueryEvaluationError>,
+    },
+    NumericExpression {
+        evaluator: ExpressionEvaluator<'a, InternalTuple<T>, ExpressionTerm, QueryEvaluationError>,
+        accumulator: Box<NumericAccumulator>,
+        average: bool,
+    },
+    MinMaxExpression {
+        evaluator: ExpressionEvaluator<'a, InternalTuple<T>, ExpressionTerm, QueryEvaluationError>,
+        accumulator: Box<MinMaxAccumulator>,
+    },
+    SampleExpression {
+        evaluator: ExpressionEvaluator<'a, InternalTuple<T>, ExpressionTerm, QueryEvaluationError>,
+        accumulator: Box<SampleAccumulator>,
+    },
+    GroupConcatExpression {
+        evaluator: ExpressionEvaluator<'a, InternalTuple<T>, ExpressionTerm, QueryEvaluationError>,
+        accumulator: Box<GroupConcatAccumulator>,
+    },
+}
+
+impl<T: Clone + Eq + Hash> AccumulatorWrapper<'_, T> {
+    fn accumulate(
+        &mut self,
+        tuple: &InternalTuple<T>,
+        kind: DeltaKind,
+    ) -> Result<(), QueryEvaluationError> {
+        match self {
+            Self::CountTuple { count } => update_count(count, kind)?,
+            Self::CountDistinctTuple { counts } => {
+                update_distinct_count(counts, tuple.clone(), kind)?;
+            }
+            Self::CountInternal { evaluator, count } => {
+                if evaluator(tuple)?.is_some() {
+                    update_count(count, kind)?;
+                }
+            }
+            Self::CountDistinctInternal { counts, evaluator } => {
+                if let Some(value) = evaluator(tuple)? {
+                    update_distinct_count(counts, value, kind)?;
+                }
+            }
+            Self::CountExpression { evaluator, count } => {
+                if evaluator(tuple)?.is_some() {
+                    update_count(count, kind)?;
+                }
+            }
+            Self::CountDistinctExpression { counts, evaluator } => {
+                if let Some(value) = evaluator(tuple)? {
+                    update_distinct_count(counts, value, kind)?;
+                }
+            }
+            Self::NumericExpression {
+                evaluator,
+                accumulator,
+                ..
+            } => {
+                if let Some(value) = evaluator(tuple)? {
+                    update_distinct_count(&mut accumulator.values, value, kind)?;
+                }
+            }
+            Self::MinMaxExpression {
+                evaluator,
+                accumulator,
+            } => {
+                if let Some(value) = evaluator(tuple)? {
+                    accumulator.accumulate(value, kind)?;
+                }
+            }
+            Self::SampleExpression {
+                evaluator,
+                accumulator,
+            } => {
+                if let Some(value) = evaluator(tuple)? {
+                    update_distinct_count(&mut accumulator.counts, value, kind)?;
+                }
+            }
+            Self::GroupConcatExpression {
+                evaluator,
+                accumulator,
+            } => {
+                update_distinct_count(&mut accumulator.counts, evaluator(tuple)?, kind)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn finish(&mut self) -> Option<ExpressionTerm> {
+        let count = match self {
+            Self::CountTuple { count }
+            | Self::CountInternal { count, .. }
+            | Self::CountExpression { count, .. } => i64::try_from(*count),
+            Self::CountDistinctTuple { counts } => i64::try_from(counts.len()),
+            Self::CountDistinctInternal { counts, .. } => i64::try_from(counts.len()),
+            Self::CountDistinctExpression { counts, .. } => i64::try_from(counts.len()),
+            Self::NumericExpression {
+                accumulator,
+                average,
+                ..
+            } => {
+                return accumulator.finish(*average);
+            }
+            Self::MinMaxExpression { accumulator, .. } => return accumulator.finish(),
+            Self::SampleExpression { accumulator, .. } => return accumulator.finish(),
+            Self::GroupConcatExpression { accumulator, .. } => return accumulator.finish(),
+        };
+        Some(ExpressionTerm::IntegerLiteral(count.ok()?.into()))
+    }
+}
+
+fn update_count(count: &mut u64, kind: DeltaKind) -> Result<(), QueryEvaluationError> {
+    match kind {
+        DeltaKind::Addition => *count += 1,
+        DeltaKind::Deletion => {
+            *count = count
+                .checked_sub(1)
+                .ok_or_else(non_existing_tuple_deleted)?
+        }
+    }
+    Ok(())
+}
+
+fn update_distinct_count<T: Eq + Hash>(
+    counts: &mut FxHashMap<T, u64>,
+    value: T,
+    kind: DeltaKind,
+) -> Result<bool, QueryEvaluationError> {
+    match kind {
+        DeltaKind::Addition => {
+            let count = counts.entry(value).or_default();
+            *count += 1;
+            Ok(*count == 1)
+        }
+        DeltaKind::Deletion => {
+            let Entry::Occupied(mut entry) = counts.entry(value) else {
+                return Err(non_existing_tuple_deleted());
+            };
+            *entry.get_mut() -= 1;
+            if *entry.get() == 0 {
+                entry.remove();
+                Ok(true)
+            } else {
+                Ok(false)
+            }
+        }
+    }
+}
+
+#[derive(Default)]
+struct NumericAccumulator {
+    values: FxHashMap<ExpressionTerm, u64>,
+    distinct: bool,
+}
+
+impl NumericAccumulator {
+    fn new(distinct: bool) -> Self {
+        Self {
+            distinct,
+            ..Self::default()
+        }
+    }
+
+    fn finish(&self, average: bool) -> Option<ExpressionTerm> {
+        let mut sum = ExpressionTerm::IntegerLiteral(Integer::default());
+        let mut count = 0;
+        for (value, &frequency) in &self.values {
+            let frequency = if self.distinct { 1 } else { frequency };
+            count += frequency;
+            for _ in 0..frequency {
+                sum = match NumericBinaryOperands::new(sum, value.clone())? {
+                    NumericBinaryOperands::Integer(a, b) => {
+                        ExpressionTerm::IntegerLiteral(a.checked_add(b)?)
+                    }
+                    NumericBinaryOperands::Decimal(a, b) => {
+                        ExpressionTerm::DecimalLiteral(a.checked_add(b)?)
+                    }
+                    NumericBinaryOperands::Float(a, b) => ExpressionTerm::FloatLiteral(a + b),
+                    NumericBinaryOperands::Double(a, b) => ExpressionTerm::DoubleLiteral(a + b),
+                    #[cfg(feature = "sep-0002")]
+                    _ => return None,
+                };
+            }
+        }
+        if !average || count == 0 {
+            return Some(sum);
+        }
+        let count = Integer::from(i64::try_from(count).ok()?);
+        Some(match sum {
+            ExpressionTerm::IntegerLiteral(sum) => {
+                ExpressionTerm::DecimalLiteral(Decimal::from(sum).checked_div(count)?)
+            }
+            ExpressionTerm::DecimalLiteral(sum) => {
+                ExpressionTerm::DecimalLiteral(sum.checked_div(count)?)
+            }
+            ExpressionTerm::FloatLiteral(sum) => {
+                ExpressionTerm::FloatLiteral(sum / Float::from(count))
+            }
+            ExpressionTerm::DoubleLiteral(sum) => {
+                ExpressionTerm::DoubleLiteral(sum / Double::from(count))
+            }
+            _ => return None,
+        })
+    }
+}
+
+struct MinMaxAccumulator {
+    counts: FxHashMap<ExpressionTerm, u64>,
+    current: Option<ExpressionTerm>,
+    ordering: CmpOrdering,
+}
+
+impl MinMaxAccumulator {
+    fn new(ordering: CmpOrdering) -> Self {
+        Self {
+            counts: FxHashMap::default(),
+            current: None,
+            ordering,
+        }
+    }
+
+    fn accumulate(
+        &mut self,
+        value: ExpressionTerm,
+        kind: DeltaKind,
+    ) -> Result<(), QueryEvaluationError> {
+        if matches!(kind, DeltaKind::Addition)
+            && self
+                .current
+                .as_ref()
+                .is_none_or(|current| cmp_terms(Some(&value), Some(current)) == self.ordering)
+        {
+            self.current = Some(value.clone());
+        }
+        // Keep the cached value through deletions: it may be reinserted before flush.
+        update_distinct_count(&mut self.counts, value, kind)?;
+        Ok(())
+    }
+
+    fn finish(&mut self) -> Option<ExpressionTerm> {
+        if let Some(current) = &self.current
+            && self.counts.contains_key(current)
+        {
+            return Some(current.clone());
+        }
+        // Only scan for a replacement when the cached extreme is no longer present.
+        self.current = self
+            .counts
+            .keys()
+            .reduce(|current, value| {
+                if cmp_terms(Some(value), Some(current)) == self.ordering {
+                    value
+                } else {
+                    current
+                }
+            })
+            .cloned();
+        self.current.clone()
+    }
+}
+
+#[derive(Default)]
+struct SampleAccumulator {
+    counts: FxHashMap<ExpressionTerm, u64>,
+    current: Option<ExpressionTerm>,
+}
+
+impl SampleAccumulator {
+    fn finish(&mut self) -> Option<ExpressionTerm> {
+        // Keep the sample while any copy remains, including reinsertion before flush.
+        if self
+            .current
+            .as_ref()
+            .is_none_or(|value| !self.counts.contains_key(value))
+        {
+            self.current = self.counts.keys().next().cloned();
+        }
+        self.current.clone()
+    }
+}
+
+struct GroupConcatAccumulator {
+    counts: FxHashMap<Option<ExpressionTerm>, u64>,
+    separator: Rc<str>,
+    distinct: bool,
+}
+
+impl GroupConcatAccumulator {
+    fn finish(&self) -> Option<ExpressionTerm> {
+        let mut result = String::new();
+        let mut first = true;
+        for (value, &count) in &self.counts {
+            let value = match value.as_ref()? {
+                ExpressionTerm::StringLiteral(value)
+                | ExpressionTerm::LangStringLiteral { value, .. } => value,
+                #[cfg(feature = "sparql-12")]
+                ExpressionTerm::DirLangStringLiteral { value, .. } => value,
+                _ => return None,
+            };
+            for _ in 0..if self.distinct { 1 } else { count } {
+                if first {
+                    first = false;
+                } else {
+                    result.push_str(&self.separator);
+                }
+                result.push_str(value);
+            }
+        }
+        Some(ExpressionTerm::StringLiteral(result.into()))
+    }
+}
+
+struct Group<'a, T> {
+    row_count: u64,
+    accumulators: Vec<AccumulatorWrapper<'a, T>>,
+    last_result: Option<InternalTuple<T>>,
+}
+
+impl<'a, T> Group<'a, T> {
+    fn new(accumulator_builders: &[AccumulatorBuilder<'a, T>]) -> Self {
+        Self {
+            row_count: 0,
+            accumulators: accumulator_builders.iter().map(|build| build()).collect(),
+            last_result: None,
+        }
+    }
+}
+
+type GroupKey<T> = Rc<[Option<T>]>;
+
+struct GroupKeyRef<'a, T> {
+    tuple: &'a InternalTuple<T>,
+    variables: &'a [usize],
+}
+
+impl<T: Hash> Hash for GroupKeyRef<'_, T> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        // Match the hash of the owned slice, including unbound values and its length.
+        self.variables.len().hash(state);
+        for &index in self.variables {
+            self.tuple.get(index).hash(state);
+        }
+    }
+}
+
+impl<T: Eq> Equivalent<GroupKey<T>> for GroupKeyRef<'_, T> {
+    fn equivalent(&self, key: &GroupKey<T>) -> bool {
+        key.iter()
+            .map(Option::as_ref)
+            .eq(self.variables.iter().map(|&index| self.tuple.get(index)))
+    }
+}
+
+struct GroupIterator<'a, D: IncrementalQueryableDataset<'a>> {
+    inner: InternalTupleDeltasIterator<'a, D::InternalTerm>,
+    dataset: EvalDataset<'a, D>,
+    tuple_size: usize,
+    key_variables: Rc<[usize]>,
+    accumulator_builders: Rc<[AccumulatorBuilder<'a, D::InternalTerm>]>,
+    accumulator_variables: Rc<[usize]>,
+    groups: HashMap<GroupKey<D::InternalTerm>, Group<'a, D::InternalTerm>, FxBuildHasher>,
+    dirty_groups: FxHashSet<GroupKey<D::InternalTerm>>,
+    buffered_results: VecDeque<StreamingItem<Delta<InternalTuple<D::InternalTerm>>>>,
+    done: bool,
+}
+
+impl<'a, D: IncrementalQueryableDataset<'a>> GroupIterator<'a, D> {
+    fn process_delta(
+        &mut self,
+        delta: Delta<InternalTuple<D::InternalTerm>>,
+    ) -> Result<(), QueryEvaluationError> {
+        let (kind, tuple) = delta.into_parts();
+        let key = GroupKeyRef {
+            tuple: &tuple,
+            variables: &self.key_variables,
+        };
+        let (key, group) = self
+            .groups
+            .raw_entry_mut()
+            .from_key(&key)
+            .or_insert_with(|| {
+                let key: GroupKey<_> = self
+                    .key_variables
+                    .iter()
+                    .map(|&index| tuple.get(index).cloned())
+                    .collect();
+                (key, Group::new(&self.accumulator_builders))
+            });
+        // Keep track of how many rows there are for each group in case of deletions. A deletion of
+        // a group should delete the final result but should not add a result of 0 (for example).
+        update_count(&mut group.row_count, kind)?;
+        for accumulator in &mut group.accumulators {
+            accumulator.accumulate(&tuple, kind)?;
+        }
+        self.dirty_groups.insert(Rc::clone(key));
+        Ok(())
+    }
+
+    fn flush(&mut self) -> Result<(), QueryEvaluationError> {
+        for key in self.dirty_groups.drain() {
+            let Some(group) = self.groups.get_mut(&key) else {
+                return Err(QueryEvaluationError::Unexpected(Box::new(
+                    std::io::Error::other("A dirty group is missing from incremental GROUP state"),
+                )));
+            };
+            let result = if group.row_count > 0 || self.key_variables.is_empty() {
+                let mut tuple = InternalTuple::with_capacity(self.tuple_size);
+                for (variable, value) in self.key_variables.iter().zip(key.iter()) {
+                    if let Some(value) = value {
+                        tuple.set(*variable, value.clone());
+                    }
+                }
+                for (accumulator, variable) in group
+                    .accumulators
+                    .iter_mut()
+                    .zip(self.accumulator_variables.iter())
+                {
+                    if let Some(value) = accumulator.finish() {
+                        tuple.set(*variable, self.dataset.internalize_expression_term(value)?);
+                    }
+                }
+                Some(tuple)
+            } else {
+                None
+            };
+            if group.last_result != result {
+                if let Some(previous) = group.last_result.take() {
+                    self.buffered_results
+                        .push_back(StreamingItem::Item(Delta::deletion(previous)));
+                }
+                if let Some(current) = &result {
+                    self.buffered_results
+                        .push_back(StreamingItem::Item(Delta::addition(current.clone())));
+                }
+                group.last_result = result;
+            }
+            if group.last_result.is_none() {
+                self.groups.remove(&key);
+            }
+        }
+        Ok(())
+    }
+}
+
+impl<'a, D: IncrementalQueryableDataset<'a>> Iterator for GroupIterator<'a, D> {
+    type Item = Result<StreamingItem<Delta<InternalTuple<D::InternalTerm>>>, QueryEvaluationError>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            if let Some(result) = self.buffered_results.pop_front() {
+                return Some(Ok(result));
+            }
+            if self.done {
+                return None;
+            }
+            match self.inner.next() {
+                Some(Ok(StreamingItem::Item(delta))) => {
+                    if let Err(error) = self.process_delta(delta) {
+                        return Some(Err(error));
+                    }
+                }
+                Some(Err(error)) => return Some(Err(error)),
+                // None or StreamingItem::Pending
+                boundary => {
+                    self.done = boundary.is_none();
+                    if let Err(error) = self.flush() {
+                        return Some(Err(error));
+                    }
+                    if !self.done {
+                        self.buffered_results.push_back(StreamingItem::Pending);
+                    }
                 }
             }
         }
@@ -1564,4 +2267,60 @@ fn non_existing_tuple_deleted() -> QueryEvaluationError {
         std::io::ErrorKind::InvalidInput,
         "A tuple was deleted before it was added",
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::QueryDatasetSpecification;
+    use oxrdf::{Dataset, Literal};
+
+    #[test]
+    fn group_updates_reuse_stored_keys() -> Result<(), QueryEvaluationError> {
+        let dataset = Dataset::new();
+        for variables in [vec![], vec![2], vec![2, 0], vec![0, 2]] {
+            let mut iter = GroupIterator {
+                inner: Box::new(empty()),
+                dataset: EvalDataset::new(
+                    &dataset,
+                    QueryDatasetSpecification::new(),
+                    CancellationToken::new(),
+                )?,
+                tuple_size: 3,
+                key_variables: variables.into(),
+                accumulator_builders: Rc::from([]),
+                accumulator_variables: Rc::from([]),
+                groups: HashMap::default(),
+                dirty_groups: FxHashSet::default(),
+                buffered_results: VecDeque::new(),
+                done: false,
+            };
+            // Populate enough groups to exercise lookup after the map grows.
+            for value in 0..32 {
+                let mut tuple = InternalTuple::with_capacity(3);
+                tuple.set(2, Literal::from(value).into());
+                iter.process_delta(Delta::addition(tuple))?;
+            }
+            for value in 0..32 {
+                let mut tuple = InternalTuple::with_capacity(3);
+                tuple.set(2, Literal::from(value).into());
+                let (key, group) = iter
+                    .groups
+                    .get_key_value(&GroupKeyRef {
+                        tuple: &tuple,
+                        variables: &iter.key_variables,
+                    })
+                    .unwrap();
+                let key = Rc::clone(key);
+                let row_count = group.row_count;
+                for kind in [DeltaKind::Addition, DeltaKind::Deletion] {
+                    iter.dirty_groups.clear();
+                    iter.process_delta(Delta::with_kind(kind, tuple.clone()))?;
+                    assert!(Rc::ptr_eq(iter.dirty_groups.get(&key).unwrap(), &key));
+                }
+                assert_eq!(iter.groups.get(&key).unwrap().row_count, row_count);
+            }
+        }
+        Ok(())
+    }
 }

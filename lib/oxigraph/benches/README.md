@@ -5,9 +5,9 @@ Run commands from the workspace root with the `rocksdb` feature. The two targets
 | Bench target | Workload | Inputs |
 | --- | --- | --- |
 | `store` | Conventional, static WatDiv | One N-Triples dataset and the static stress SPARQL query set |
-| `store` | BSBM | Published datasets and query/update logs |
+| `store` | BSBM Explore and Business Intelligence | Published datasets and query/update logs; ordinary and initial incremental evaluation |
 | `incremental-store` | Stream WatDiv | Static N-Triples data, ordered stream events, and generated SPARQL queries |
-| `incremental-store` | BSBM | Published dataset and generated product-update cases |
+| `incremental-store` | BSBM Explore and Business Intelligence | Paper-based Explore product updates; separate BI entity updates |
 
 ## Static WatDiv (`store.rs`)
 
@@ -47,11 +47,98 @@ Validation still constructs stores for each case and can be slow at scale 10. In
 
 ## BSBM
 
-The `store` target benchmarks BSBM parsing, loading, queries, and query/update workloads on in-memory and on-disk stores. The `incremental-store` target benchmarks BSBM Explore queries 1–4 across product-update scenarios, comparing incremental evaluation with recomputation, with and without update time. Both targets cache the [published BSBM inputs](https://zenodo.org/records/12663333) after the first download.
+The `store` target benchmarks BSBM parsing, loading, queries, and query/update workloads on in-memory and on-disk 
+stores. Business Intelligence query cases run at both scales 1000 and 5000. The complete sampled BI workload runs with 
+ordinary evaluation; an incremental-support check also selects the same supported subset for an 
+ordinary-versus-incremental initial-evaluation comparison. Setup reports the number of supported query instances, and 
+no empty incremental benchmark is registered.
+
+The `incremental-store` Explore workload follows section 5.2.2 of 
+[Staquet et al., *Incremental View Maintenance for SPARQL Queries: Adapting the Counting Algorithm*](https://doi.org/10.1145/3796549). 
+It uses the paper's four Explore query patterns: FILTER, OPTIONAL, MINUS (the explicit rewrite of query 3), and UNION. 
+These query variants have no DISTINCT, ORDER BY, OFFSET or LIMIT; they are parsed directly without stripping operators. 
+Query 2 projects the producer IRI as in the paper. UNION duplicates are preserved. The default product counts are 
+**1,000, 10,000 and 15,000**, matching the paper. For each query, setup chooses parameters with a non-empty answer 
+involving at most three products, then constructs four scenarios:
+
+- Delete all triples involving all returned products.
+- Restore those triples, starting with those products absent.
+- Delete all triples involving one irrelevant product.
+- Restore that irrelevant product, starting with it absent.
+
+“Involving” includes both subject and object occurrences. For query 2, the relevant product is its fixed product 
+parameter. Before timing, the benchmark checks the complete result multiset against ordinary reevaluation before and 
+after each update, and verifies that irrelevant updates produce no result deltas. Both engines run without optimizer 
+rewrites. Each scenario compares incremental evaluation with recomputation, with and without transaction/index update 
+time. Loading, initial subscription setup, validation and store destruction are outside the timed work. Criterion uses 
+10 samples; this is our timing harness, not a reproduction of the paper's Python/SQL timings or memory measurements. 
+Prepare N-Triples datasets with the [BSBM generator](https://sourceforge.net/projects/bsbmtools/), using an absolute 
+output directory. To generate just **1,000 products**, run this from the generator's directory, where `generate`,
+`lib/` and its dictionaries reside:
+
+```sh
+BSBM_DATA_DIR=/absolute/path/to/incroxigraph/target/bsbm-incremental
+size=1000
+mkdir -p "$BSBM_DATA_DIR"
+./generate -pc "$size" -s nt \
+    -fn "$BSBM_DATA_DIR/dataset-$size" -dir "$BSBM_DATA_DIR/td-$size"
+```
+
+Then, from the workspace root, benchmark only that size:
+
+```sh
+BSBM_INCREMENTAL_SCALES=1000 \
+cargo bench -p incroxigraph --features rocksdb --bench incremental-store -- "BSBM explore"
+```
+
+For another size, change both `size` and `BSBM_INCREMENTAL_SCALES` to the desired product count.
+To optionally generate all three paper sizes, use this loop in the generator's directory with the same `BSBM_DATA_DIR`:
+
+```sh
+for size in 1000 10000 15000; do
+    ./generate -pc "$size" -s nt \
+        -fn "$BSBM_DATA_DIR/dataset-$size" -dir "$BSBM_DATA_DIR/td-$size"
+done
+```
+
+The benchmark reads `target/bsbm-incremental/dataset-<size>.nt` by default. Override the directory with 
+`BSBM_INCREMENTAL_DATA_DIR`, or select a smaller run with `BSBM_INCREMENTAL_SCALES=1000` 
+(comma-separated values also work). Missing files produce an error with setup instructions; another dataset scale is 
+never silently substituted.
+
+The paper's [public implementation](https://anonymous.4open.science/r/counting_sparql-C856/README.md) includes 
+modifier-free query files, but its checked-in setup adds synthetic features/types and its script runs a sequence of 
+mixed updates. We follow the four scenarios described in the paper with locally generated standard BSBM data and 
+parameters, rather than claiming byte-identical artifact inputs. The separate synthetic and path-shaped experiments 
+in sections 5.2.1 and 5.2.3 are not part of this four-query workload.
+
+The `store` target and the separate BI workload continue to cache the 
+[published BSBM inputs](https://zenodo.org/records/12663333) after the first download. BI is an extension here: the 
+paper does not benchmark Business Intelligence or aggregation.
 
 ```sh
 cargo bench -p incroxigraph --features rocksdb --bench store -- BSBM
 cargo bench -p incroxigraph --features rocksdb --bench incremental-store -- BSBM
 ```
 
-In `incremental-store`, a `BSBM` filter skips WatDiv setup (and vice versa). The BSBM incremental benchmark currently cannot complete: one Explore query uses a `FILTER` that the incremental SELECT core does not support. The `store` target still sets up other workload groups before Criterion applies its name filter.
+To run Business Intelligence independently of Explore:
+
+```sh
+cargo bench -p incroxigraph --features rocksdb --bench store -- "BSBM business intelligence"
+cargo bench -p incroxigraph --features rocksdb --bench incremental-store -- "BSBM business intelligence"
+```
+
+Both BI targets use the last 300 query instances from `businessIntelligence-1000.csv.bz2`, covering query families 1–8. 
+The original BI queries are not rewritten to remove unsupported operators. On the current evaluator, query 6 is 
+supported incrementally; the other families still require unsupported operators such as ORDER BY, projection 
+expressions or EXISTS. They remain part of the ordinary BI benchmark, and incremental setup reports their exclusions.
+
+The live BI cases use scale 5000. For each supported family, setup selects a query instance with a non-empty result 
+and an entity deletion that changes its answer. It benchmarks relevant and irrelevant insertions and deletions. 
+Validation compares complete result multisets, including aggregate values and datatypes, against reevaluation before 
+and after each update; irrelevant updates must emit no deltas. Store loading, initial subscription setup and 
+validation are outside the timed maintenance work.
+
+In `incremental-store`, a `BSBM` filter skips WatDiv setup (and vice versa). An Explore filter skips BI setup, and a 
+Business Intelligence filter skips Explore setup. The general helper for stripping unsupported modifiers still 
+preserves ORDER BY; the paper's Explore query variants do not contain it.

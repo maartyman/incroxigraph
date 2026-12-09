@@ -1,9 +1,11 @@
 # [Unreleased]
 
 ### Added
+- `spareval`: incremental FILTER, OPTIONAL, MINUS, UNION and GROUP BY with COUNT, SUM, AVG, MIN, MAX, SAMPLE and GROUP_CONCAT, including DISTINCT aggregate arguments and GROUP_CONCAT separators.
 - `sparopt`: `GraphPattern::join_order_variables`, exposing the join / variable-elimination order chosen by `Optimizer::optimize_graph_pattern` for consumption by external execution engines (e.g. worst-case-optimal join executors).
 
 ### Fixed
+- `spareval`: incremental SUM and AVG retain input terms and their frequencies and recompute changed groups with the ordinary numeric promotion rules, so deleting a floating-point or non-numeric value can restore the remaining group's value and datatype.
 - RDF/XML: the serializer no longer writes a typed node when the type IRI can only be split inside its local name, like `http://example.org/1Class`, unless that namespace has a declared prefix. It writes `rdf:type` as a property instead of inventing the `http://example.org/1` namespace.
 - Turtle, TriG, N-Triples, N-Quads, RDF/XML and SPARQL JSON and XML results: a triple term nested more than 128 deep is now a syntax error, the same limit as `Term::from_str`. Very deeply nested terms overflowed the stack when they were cloned, dropped or printed. A SPARQL XML results `<triple>` must have exactly one subject, predicate and object.
 - `oxrdf`: `Term::from_str`, `Triple::from_str` and `Quad::from_str` fail past 128 nested triple terms. `Term::from_str` counted each triple term twice and failed at 64, and `Triple::from_str` and `Quad::from_str` had no limit and overflowed the stack.

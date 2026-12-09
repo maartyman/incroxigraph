@@ -49,6 +49,7 @@ flate2 = "1.0"
 geo = ">=0.31,<0.34"
 geojson = ">=0.24,<2"
 getrandom = "0.4"
+hashbrown = { version = "0.15", default-features = false, features = ["raw-entry"] }
 hex = "0.4"
 js-sys = "0.3.98"
 json-event-parser = "0.2.3"

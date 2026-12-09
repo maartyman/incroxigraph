@@ -321,6 +321,8 @@ impl PyStore {
     /// Read the initial and subsequent answers with :py:meth:`IncrementalQueryResults.results`.
     /// The handle observes committed changes and must be used on its creating thread.
     /// Only the incremental evaluator's supported operators are accepted; DESCRIBE is unsupported.
+    /// Built-in aggregates are supported; see the incremental guide for expression restrictions.
+    /// Custom aggregate functions are currently unsupported in incremental queries.
     ///
     /// :param query: the SPARQL query to track.
     /// :type query: str
@@ -388,6 +390,8 @@ impl PyStore {
     /// Initial rows and triples are additions; ASK first yields its current boolean.
     /// The handle observes committed changes and must be used on its creating thread.
     /// Only the incremental evaluator's supported operators are accepted; DESCRIBE is unsupported.
+    /// Built-in aggregates are supported; see the incremental guide for expression restrictions.
+    /// Custom aggregate functions are currently unsupported in incremental queries.
     ///
     /// :param query: the SPARQL query to track.
     /// :type query: str

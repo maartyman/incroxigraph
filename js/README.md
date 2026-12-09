@@ -77,9 +77,14 @@ Reads process pending committed changes synchronously. Returned arrays, Maps and
 RDF/JS terms own their data. Close live queries with `close()` and release
 WebAssembly wrappers with `free()` when finished.
 
-The current incremental evaluator supports quad patterns, joins, projection and
-VALUES. Optimized plans containing unsupported operators, and incremental DESCRIBE,
-throw an error named `NotImplementedError`.
+The current incremental evaluator supports quad patterns, joins, FILTER, OPTIONAL,
+MINUS, UNION, projection, VALUES and GROUP BY with COUNT, SUM, AVG, MIN, MAX,
+SAMPLE and GROUP_CONCAT. DISTINCT aggregate arguments and GROUP_CONCAT separators
+are supported. Unsupported operators remaining in the optimized plan, such as
+result-level DISTINCT and ORDER BY, and incremental DESCRIBE throw an error named
+`NotImplementedError`. See the
+[evaluator limits](https://github.com/maartyman/incroxigraph/blob/main/lib/spareval/README.md#current-limits)
+for expression restrictions and the full list of unsupported operators.
 
 ## RDF interoperability
 

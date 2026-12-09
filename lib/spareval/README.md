@@ -72,7 +72,7 @@ exhausted. Use the supplied weak `IncrementalQueryNotifier` to notify waiting
 consumers when new changes become available.
 
 The `oxigraph` store adapter provides this integration for committed store
-changes. See its [incremental query examples](../oxigraph/README.md#incremental-queries)
+changes. See its [incremental query examples](https://github.com/maartyman/incroxigraph/blob/main/lib/oxigraph/README.md#incremental-queries)
 for complete snapshots, result deltas and atomic transactions.
 
 Advanced SELECT integrations can use `execute_incremental_driver()` for the
@@ -80,11 +80,17 @@ lower-level polling interface.
 
 ### Current limits
 
-The incremental evaluator currently supports quad patterns, joins, projection
-and VALUES. Optimized plans retaining unsupported operators, such as FILTER,
-OPTIONAL, UNION, aggregates or property paths, return an evaluation error.
-Incremental DESCRIBE is unsupported. Ordinary `execute()` retains the broader
-SPARQL evaluator.
+The incremental evaluator supports quad patterns, joins, FILTER, OPTIONAL,
+MINUS, UNION, projection, VALUES, GROUP BY and HAVING. The built-in aggregates COUNT,
+SUM, AVG, MIN, MAX, SAMPLE and GROUP_CONCAT are supported, including DISTINCT
+arguments, COUNT(*) and COUNT(DISTINCT *), and custom GROUP_CONCAT separators.
+Aggregate DISTINCT, such as `COUNT(DISTINCT ?value)`, is supported independently
+of result-level `SELECT DISTINCT`, which is still unsupported.
+
+FILTER and OPTIONAL conditions and aggregate arguments must not contain EXISTS
+or NOT EXISTS. OPTIONAL conditions and aggregate arguments must also avoid
+volatile functions: RAND, UUID, STRUUID, BNODE without arguments, and registered
+custom scalar functions. Custom aggregate functions are unsupported.
 
 ## Cargo features
 - `sparql-12`: enables [SPARQL 1.2](https://www.w3.org/TR/sparql12-query/) changes.
