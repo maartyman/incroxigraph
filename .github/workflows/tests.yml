@@ -543,31 +543,6 @@ jobs:
           run: cargo codspeed run
           mode: simulation
 
-  codecov:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: true
-          persist-credentials: false
-      - uses: ./.github/actions/setup-rust
-        with:
-          component: llvm-tools-preview
-      - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
-        with: { tool: cargo-llvm-cov }
-      - run: cargo llvm-cov --features oxrdfio/async-tokio,sparesults/async-tokio,spareval/sep-0006 --codecov --output-path codecov.json
-        env:
-          PYO3_PYTHON: /usr/bin/python3
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          files: codecov.json
-          flags: rust
-          fail_ci_if_error: true
-          use_oidc: true
-
   zizmor:
     runs-on: ubuntu-latest
     permissions:
