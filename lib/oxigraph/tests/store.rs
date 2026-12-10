@@ -68,11 +68,10 @@ wd:Q90 a schema:City ;
 fn incremental_query_deltas_support_all_result_kinds() -> Result<(), Box<dyn Error>> {
     let store = Store::new()?;
 
-    let mut select = SparqlEvaluator::new()
+    let mut select: StoreIncrementalQueryDeltasState = SparqlEvaluator::new()
         .parse_query("SELECT * WHERE { ?s <urn:p> ?o }")?
         .on_store(&store)
         .execute_incremental_deltas()?;
-    assert_store_incremental_state(&select);
     let QueryResultsDelta::Solutions(values) = select.deltas()? else {
         unreachable!("expected solution deltas")
     };
@@ -126,8 +125,6 @@ fn incremental_query_deltas_support_all_result_kinds() -> Result<(), Box<dyn Err
     assert_eq!(removed, initial);
     Ok(())
 }
-
-fn assert_store_incremental_state(_: &StoreIncrementalQueryDeltasState) {}
 
 fn solution_deltas(
     state: &mut StoreIncrementalQueryDeltasState,
@@ -257,7 +254,7 @@ fn incremental_count_flushes_finite_input_and_skips_errors() -> Result<(), Box<d
     };
     let deltas = deltas.collect::<Result<Vec<_>, _>>()?;
     let [Delta::Addition(solution)] = deltas.as_slice() else {
-        panic!("expected one added aggregate result");
+        return Err("expected one added aggregate result".into());
     };
     assert_eq!(solution.get("rows"), Some(&Literal::from(2).into()));
     assert_eq!(solution.get("bound"), Some(&Literal::from(1).into()));
@@ -1024,7 +1021,7 @@ fn incremental_sample_keeps_a_live_value_until_its_last_deletion() -> Result<(),
             assert_eq!(changes.len(), 2);
             assert_eq!(changes[0], (false, Some(Literal::from(1).into())));
             let (addition, Some(selected)) = &changes[1] else {
-                panic!("expected a replacement sample");
+                return Err("expected a replacement sample".into());
             };
             assert!(*addition);
             assert!(values[2..].iter().any(|value| &value.object == selected));
@@ -1052,18 +1049,26 @@ fn incremental_sample_keeps_a_live_value_until_its_last_deletion() -> Result<(),
     Ok(())
 }
 
-fn concat_parts(value: Option<&Term>, separator: &str) -> Option<Vec<String>> {
-    let Term::Literal(value) = value? else {
-        panic!("GROUP_CONCAT must produce a string");
+fn concat_parts(
+    value: Option<&Term>,
+    separator: &str,
+) -> Result<Option<Vec<String>>, Box<dyn Error>> {
+    let Some(value) = value else {
+        return Ok(None);
     };
-    assert_eq!(value.datatype(), &xsd::STRING);
+    let Term::Literal(value) = value else {
+        return Err("GROUP_CONCAT must produce a string".into());
+    };
+    if value.datatype() != &xsd::STRING {
+        return Err("GROUP_CONCAT must produce an xsd:string literal".into());
+    }
     let mut parts = value
         .value()
         .split(separator)
         .map(str::to_owned)
         .collect::<Vec<_>>();
     parts.sort();
-    Some(parts)
+    Ok(Some(parts))
 }
 
 fn assert_group_concat_snapshot(
@@ -1072,12 +1077,15 @@ fn assert_group_concat_snapshot(
     query: &str,
     separator: &str,
 ) -> Result<(), Box<dyn Error>> {
-    let normalize = |team: Option<&Term>, concat: Option<&Term>, distinct: Option<&Term>| {
-        (
+    let normalize = |team: Option<&Term>,
+                     concat: Option<&Term>,
+                     distinct: Option<&Term>|
+     -> Result<_, Box<dyn Error>> {
+        Ok((
             team.cloned(),
-            concat_parts(concat, separator),
-            concat_parts(distinct, separator),
-        )
+            concat_parts(concat, separator)?,
+            concat_parts(distinct, separator)?,
+        ))
     };
     let IncrementalQueryResults::Solutions(rows) = state.results()? else {
         unreachable!("expected SELECT results");
@@ -1090,7 +1098,7 @@ fn assert_group_concat_snapshot(
                 row.get("distinct_concat"),
             )
         })
-        .collect::<Vec<_>>();
+        .collect::<Result<Vec<_>, _>>()?;
     let QueryResults::Solutions(rows) = SparqlEvaluator::new()
         .parse_query(query)?
         .on_store(store)
@@ -1101,13 +1109,13 @@ fn assert_group_concat_snapshot(
     let mut expected = rows
         .map(|row| {
             let row = row?;
-            Ok(normalize(
+            normalize(
                 row.get("team"),
                 row.get("concat"),
                 row.get("distinct_concat"),
-            ))
+            )
         })
-        .collect::<Result<Vec<_>, incroxigraph::sparql::QueryEvaluationError>>()?;
+        .collect::<Result<Vec<_>, _>>()?;
     actual.sort_by_cached_key(|row| format!("{row:?}"));
     expected.sort_by_cached_key(|row| format!("{row:?}"));
     assert_eq!(
@@ -1449,7 +1457,7 @@ fn incremental_optional_rejects_volatile_conditions() -> Result<(), Box<dyn Erro
                 .on_store(&store)
                 .execute_incremental_deltas();
             let Err(error) = result else {
-                panic!("accepted a volatile OPTIONAL condition");
+                return Err("accepted a volatile OPTIONAL condition".into());
             };
             assert_eq!(
                 error.to_string(),
@@ -1529,7 +1537,7 @@ fn incremental_rejects_existence_filters() -> Result<(), Box<dyn Error>> {
 #[test]
 fn incremental_query_results_support_all_result_kinds() -> Result<(), Box<dyn Error>> {
     let store = Store::new()?;
-    let mut select = SparqlEvaluator::new()
+    let mut select: StoreIncrementalQueryResultsState = SparqlEvaluator::new()
         .parse_query("SELECT * WHERE { ?s <urn:p> ?o }")?
         .on_store(&store)
         .execute_incremental_results()?;
@@ -1541,7 +1549,6 @@ fn incremental_query_results_support_all_result_kinds() -> Result<(), Box<dyn Er
         .parse_query("CONSTRUCT { _:b <urn:q> ?o } WHERE { ?s <urn:p> ?o }")?
         .on_store(&store)
         .execute_incremental_results()?;
-    assert_store_incremental_results_state(&select);
 
     assert_eq!(select.variables().map(<[_]>::len), Some(2));
     let IncrementalQueryResults::Solutions(solutions) = select.results()? else {
@@ -1594,8 +1601,6 @@ fn incremental_query_results_support_all_result_kinds() -> Result<(), Box<dyn Er
     assert_eq!(triples.count(), 0);
     Ok(())
 }
-
-fn assert_store_incremental_results_state(_: &StoreIncrementalQueryResultsState) {}
 
 #[test]
 fn incremental_query_results_keep_boolean_and_graph_set_semantics() -> Result<(), Box<dyn Error>> {

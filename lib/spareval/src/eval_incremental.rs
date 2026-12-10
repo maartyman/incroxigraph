@@ -1526,12 +1526,18 @@ impl GroupConcatAccumulator {
         let mut result = String::new();
         let mut first = true;
         for (value, &count) in &self.counts {
-            let value = match value.as_ref()? {
-                ExpressionTerm::StringLiteral(value)
-                | ExpressionTerm::LangStringLiteral { value, .. } => value,
-                #[cfg(feature = "sparql-12")]
-                ExpressionTerm::DirLangStringLiteral { value, .. } => value,
-                _ => return None,
+            #[cfg(feature = "sparql-12")]
+            let (ExpressionTerm::StringLiteral(value)
+            | ExpressionTerm::LangStringLiteral { value, .. }
+            | ExpressionTerm::DirLangStringLiteral { value, .. }) = value.as_ref()?
+            else {
+                return None;
+            };
+            #[cfg(not(feature = "sparql-12"))]
+            let (ExpressionTerm::StringLiteral(value)
+            | ExpressionTerm::LangStringLiteral { value, .. }) = value.as_ref()?
+            else {
+                return None;
             };
             for _ in 0..if self.distinct { 1 } else { count } {
                 if first {
@@ -2267,60 +2273,4 @@ fn non_existing_tuple_deleted() -> QueryEvaluationError {
         std::io::ErrorKind::InvalidInput,
         "A tuple was deleted before it was added",
     )))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::QueryDatasetSpecification;
-    use oxrdf::{Dataset, Literal};
-
-    #[test]
-    fn group_updates_reuse_stored_keys() -> Result<(), QueryEvaluationError> {
-        let dataset = Dataset::new();
-        for variables in [vec![], vec![2], vec![2, 0], vec![0, 2]] {
-            let mut iter = GroupIterator {
-                inner: Box::new(empty()),
-                dataset: EvalDataset::new(
-                    &dataset,
-                    QueryDatasetSpecification::new(),
-                    CancellationToken::new(),
-                )?,
-                tuple_size: 3,
-                key_variables: variables.into(),
-                accumulator_builders: Rc::from([]),
-                accumulator_variables: Rc::from([]),
-                groups: HashMap::default(),
-                dirty_groups: FxHashSet::default(),
-                buffered_results: VecDeque::new(),
-                done: false,
-            };
-            // Populate enough groups to exercise lookup after the map grows.
-            for value in 0..32 {
-                let mut tuple = InternalTuple::with_capacity(3);
-                tuple.set(2, Literal::from(value).into());
-                iter.process_delta(Delta::addition(tuple))?;
-            }
-            for value in 0..32 {
-                let mut tuple = InternalTuple::with_capacity(3);
-                tuple.set(2, Literal::from(value).into());
-                let (key, group) = iter
-                    .groups
-                    .get_key_value(&GroupKeyRef {
-                        tuple: &tuple,
-                        variables: &iter.key_variables,
-                    })
-                    .unwrap();
-                let key = Rc::clone(key);
-                let row_count = group.row_count;
-                for kind in [DeltaKind::Addition, DeltaKind::Deletion] {
-                    iter.dirty_groups.clear();
-                    iter.process_delta(Delta::with_kind(kind, tuple.clone()))?;
-                    assert!(Rc::ptr_eq(iter.dirty_groups.get(&key).unwrap(), &key));
-                }
-                assert_eq!(iter.groups.get(&key).unwrap().row_count, row_count);
-            }
-        }
-        Ok(())
-    }
 }

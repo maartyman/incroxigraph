@@ -74,6 +74,10 @@ workspace = true
 [package.metadata.docs.rs]
 rustdoc-args = ["--cfg", "docsrs"]
 
+[[test]]
+name = "optimizer_regression"
+required-features = ["spareval/sep-0006"]
+
 [[bench]]
 name = "store"
 harness = false

@@ -205,13 +205,7 @@ pub fn query_results_to_python<'py>(
 /// >>> s, p, o = solution
 /// >>> s
 /// <NamedNode value=http://example.com>
-#[pyclass(
-    frozen,
-    name = "QuerySolution",
-    module = "pyincroxigraph",
-    eq,
-    skip_from_py_object
-)]
+#[pyclass(frozen, name = "QuerySolution", module = "pyincroxigraph", eq)]
 #[derive(Eq, PartialEq)]
 pub struct PyQuerySolution {
     inner: QuerySolution,

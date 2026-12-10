@@ -18,14 +18,7 @@ use std::sync::Arc;
 use std::vec::IntoIter;
 
 /// The kind of a result change: :py:attr:`ADDITION` or :py:attr:`DELETION`.
-#[pyclass(
-    frozen,
-    name = "DeltaKind",
-    module = "pyincroxigraph",
-    eq,
-    hash,
-    skip_from_py_object
-)]
+#[pyclass(frozen, name = "DeltaKind", module = "pyincroxigraph", eq, hash)]
 #[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct PyDeltaKind {
     addition: bool,
@@ -68,13 +61,7 @@ enum PyDeltaValue {
 ///
 /// SELECT changes preserve duplicate rows: each change adds or removes one occurrence.
 /// CONSTRUCT changes use graph set semantics.
-#[pyclass(
-    frozen,
-    name = "Delta",
-    module = "pyincroxigraph",
-    eq,
-    skip_from_py_object
-)]
+#[pyclass(frozen, name = "Delta", module = "pyincroxigraph", eq)]
 #[derive(Clone, Eq, PartialEq)]
 pub struct PyDelta {
     kind: PyDeltaKind,

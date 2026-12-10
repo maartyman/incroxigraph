@@ -1,6 +1,9 @@
 //! Runtime regression guard for the OPTIONAL-on-FK quadratic-scaling bug
 //! fixed in 5c7feb9a / 54826e5c.
 //!
+//! Requires `spareval/sep-0006`, which enables the LATERAL rewrite checked here.
+//! Run with `cargo test -p incroxigraph --test optimizer_regression --features spareval/sep-0006`.
+//!
 //! Builds a small store with N persons and M orders per person, then runs the
 //! exact query shape that triggered the bug with execution statistics enabled.
 //! Inspects the explanation tree and asserts:

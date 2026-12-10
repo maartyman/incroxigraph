@@ -113,7 +113,7 @@ impl Iterator for QueryBooleanDeltaIter {
     }
 }
 
-/// The delta counterpart of [`QueryResults`], mirroring its `Solutions`/`Boolean`/`Graph` shape.
+/// The delta counterpart of [`crate::QueryResults`], mirroring its `Solutions`/`Boolean`/`Graph` shape.
 pub enum QueryResultsDelta<'a> {
     /// Changes to the solutions of a [SELECT](https://www.w3.org/TR/sparql11-query/#select) query.
     Solutions(QuerySolutionDeltaIter<'a>),
