@@ -1,0 +1,167 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Dataset and queries from Tesserakt a9578870f615f99c9950d910275b04ecf6e6efde.
+# Quads retain the original Kotlin store iteration order.
+
+<#data.nq> rdf:value """<http://example.org/person1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://xmlns.com/foaf/0.1/Person> .
+<http://example.org/person1> <http://xmlns.com/foaf/0.1/age> "23"^^<http://www.w3.org/2001/XMLSchema#int> .
+<http://example.org/person1> <http://xmlns.com/foaf/0.1/knows> <http://example.org/person2> .
+<http://example.org/person1> <http://xmlns.com/foaf/0.1/knows> <http://example.org/person3> .
+<http://example.org/person1> <http://xmlns.com/foaf/0.1/knows> <http://example.org/person4> .
+<http://example.org/person1> <http://xmlns.com/foaf/0.1/based_near> _:blank_0 .
+_:blank_0 <http://example.org/examplestreet> "unknown"^^<http://www.w3.org/2001/XMLSchema#string> .
+_:blank_0 <http://example.org/examplenumber> "-1"^^<http://www.w3.org/2001/XMLSchema#int> .
+_:blank_1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/first-note> .
+_:blank_2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/second-note> .
+_:blank_1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:blank_2 .
+_:blank_2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .
+<http://example.org/person1> <http://example.org/notes> _:blank_1 .
+""" .
+
+
+<#person1_01.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1477
+BASE <http://example.org/>
+SELECT * WHERE { ?s ?p ?o }
+""" .
+
+<#person1_01.srj> rdf:value """{
+  "head": {"vars": ["o", "p", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "-1"}, "p": {"type": "uri", "value": "http://example.org/examplenumber"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "23"}, "p": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/age"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b0"}, "p": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/based_near"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b1"}, "p": {"type": "uri", "value": "http://example.org/notes"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b2"}, "p": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#rest"}, "s": {"type": "bnode", "value": "b1"}},
+      {"o": {"type": "literal", "value": "unknown"}, "p": {"type": "uri", "value": "http://example.org/examplestreet"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"type": "uri", "value": "http://example.org/first-note"}, "p": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#first"}, "s": {"type": "bnode", "value": "b1"}},
+      {"o": {"type": "uri", "value": "http://example.org/person2"}, "p": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/knows"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/person3"}, "p": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/knows"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/person4"}, "p": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/knows"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/second-note"}, "p": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#first"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "p": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#rest"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/Person"}, "p": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"}, "s": {"type": "uri", "value": "http://example.org/person1"}}
+    ]
+  }
+}
+""" .
+
+<#person1_02.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1479
+BASE <http://example.org/>
+PREFIX ex: <https://www.example.org/>
+SELECT * WHERE {
+    ?person <http://xmlns.com/foaf/0.1/based_near>/ex:number ?number ;
+            <http://xmlns.com/foaf/0.1/based_near>/ex:street ?street
+}
+""" .
+
+<#person1_02.srj> rdf:value """{
+  "head": {"vars": ["number", "person", "street"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#person1_03.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1487
+BASE <http://example.org/>
+SELECT ?friend WHERE { ?person <http://xmlns.com/foaf/0.1/knows> ?friend ; a <http://xmlns.com/foaf/0.1/Person> }
+""" .
+
+<#person1_03.srj> rdf:value """{
+  "head": {"vars": ["friend"]},
+  "results": {
+    "bindings": [
+      {"friend": {"type": "uri", "value": "http://example.org/person2"}},
+      {"friend": {"type": "uri", "value": "http://example.org/person3"}},
+      {"friend": {"type": "uri", "value": "http://example.org/person4"}}
+    ]
+  }
+}
+""" .
+
+<#person1_04.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1489
+BASE <http://example.org/>
+PREFIX ex: <https://www.example.org/> SELECT ?data { ?s a | ex:age|ex:friend ?data }
+""" .
+
+<#person1_04.srj> rdf:value """{
+  "head": {"vars": ["data"]},
+  "results": {
+    "bindings": [
+      {"data": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/Person"}}
+    ]
+  }
+}
+""" .
+
+<#person1_05.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1491
+BASE <http://example.org/>
+PREFIX ex: <https://www.example.org/> SELECT ?street { ?s (a | ex:address)/ex:street ?street }
+""" .
+
+<#person1_05.srj> rdf:value """{
+  "head": {"vars": ["street"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#person1_06.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1493
+BASE <http://example.org/>
+PREFIX ex: <https://www.example.org/> SELECT ?s ?o { ?s (ex:|!ex:) ?o }
+""" .
+
+<#person1_06.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "-1"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "23"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b0"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b1"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b2"}, "s": {"type": "bnode", "value": "b1"}},
+      {"o": {"type": "literal", "value": "unknown"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"type": "uri", "value": "http://example.org/first-note"}, "s": {"type": "bnode", "value": "b1"}},
+      {"o": {"type": "uri", "value": "http://example.org/person2"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/person3"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/person4"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/second-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/Person"}, "s": {"type": "uri", "value": "http://example.org/person1"}}
+    ]
+  }
+}
+""" .
+
+<#person1_07.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1495
+BASE <http://example.org/>
+PREFIX ex: <https://www.example.org/> SELECT ?s ?o { ?s !(ex:friend|ex:notes|ex:address) ?o }
+""" .
+
+<#person1_07.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "-1"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "23"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b0"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b1"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b2"}, "s": {"type": "bnode", "value": "b1"}},
+      {"o": {"type": "literal", "value": "unknown"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"type": "uri", "value": "http://example.org/first-note"}, "s": {"type": "bnode", "value": "b1"}},
+      {"o": {"type": "uri", "value": "http://example.org/person2"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/person3"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/person4"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/second-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/Person"}, "s": {"type": "uri", "value": "http://example.org/person1"}}
+    ]
+  }
+}
+""" .

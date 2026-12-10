@@ -1,0 +1,88 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Dataset and queries from Tesserakt a9578870f615f99c9950d910275b04ecf6e6efde.
+# Quads retain the original Kotlin store iteration order.
+
+<#data.nq> rdf:value """<http://www.example.org/a> <http://www.example.org/p> "11"^^<http://www.w3.org/2001/XMLSchema#int> .
+<http://www.example.org/a> <http://www.example.org/p> <http://www.example.org/b> .
+<http://www.example.org/b> <http://www.example.org/p> "12"^^<http://www.w3.org/2001/XMLSchema#int> .
+<http://www.example.org/b> <http://www.example.org/p> <http://www.example.org/c> .
+<http://www.example.org/c> <http://www.example.org/p> "13"^^<http://www.w3.org/2001/XMLSchema#int> .
+<http://www.example.org/c> <http://www.example.org/p> <http://www.example.org/d> .
+<http://www.example.org/d> <http://www.example.org/p> "14"^^<http://www.w3.org/2001/XMLSchema#int> .
+""" .
+
+
+<#literals_01.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1446
+BASE <http://example.org/>
+PREFIX : <http://www.example.org/>
+SELECT ?v WHERE {
+    ?a :p* ?v
+}
+""" .
+
+<#literals_01.srj> rdf:value """{
+  "head": {"vars": ["v"]},
+  "results": {
+    "bindings": [
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "11"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "11"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "12"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "12"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "12"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "13"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "13"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "13"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "13"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "14"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "14"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "14"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "14"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "14"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/a"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/b"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/b"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/c"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/c"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/c"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/d"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/d"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/d"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/d"}}
+    ]
+  }
+}
+""" .
+
+<#literals_02.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1453
+BASE <http://example.org/>
+PREFIX : <http://www.example.org/>
+SELECT ?v WHERE {
+    ?a :p+ ?v
+}
+""" .
+
+<#literals_02.srj> rdf:value """{
+  "head": {"vars": ["v"]},
+  "results": {
+    "bindings": [
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "11"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "12"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "12"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "13"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "13"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "13"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "14"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "14"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "14"}},
+      {"v": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "14"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/b"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/c"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/c"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/d"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/d"}},
+      {"v": {"type": "uri", "value": "http://www.example.org/d"}}
+    ]
+  }
+}
+""" .

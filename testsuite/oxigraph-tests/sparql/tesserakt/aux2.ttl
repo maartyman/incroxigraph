@@ -1,0 +1,51 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Dataset and queries from Tesserakt a9578870f615f99c9950d910275b04ecf6e6efde.
+# Quads retain the original Kotlin store iteration order.
+
+<#data.nq> rdf:value """<http://example.org/s0> <http://example.org/p2> <http://example.org/x> .
+<http://example.org/s1> <http://example.org/p2> <http://example.org/o> .
+<http://example.org/x> <http://example.org/p1> <http://example.org/o> .
+""" .
+
+
+<#aux2_01.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1747
+BASE <http://example.org/>
+PREFIX : <http://example.org/>
+SELECT * WHERE {
+    ?a :p1 ?b .
+    ?d :p2 ?c .
+    ?c :p1|:p2 :o
+}
+""" .
+
+<#aux2_01.srj> rdf:value """{
+  "head": {"vars": ["a", "b", "c", "d"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/x"}, "b": {"type": "uri", "value": "http://example.org/o"}, "c": {"type": "uri", "value": "http://example.org/x"}, "d": {"type": "uri", "value": "http://example.org/s0"}}
+    ]
+  }
+}
+""" .
+
+<#aux2_02.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1756
+BASE <http://example.org/>
+PREFIX : <http://example.org/>
+SELECT * WHERE {
+    ?a :p1 ?b .
+    ?d :p2 ?c .
+    FILTER (?a = :x)
+}
+""" .
+
+<#aux2_02.srj> rdf:value """{
+  "head": {"vars": ["a", "b", "c", "d"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/x"}, "b": {"type": "uri", "value": "http://example.org/o"}, "c": {"type": "uri", "value": "http://example.org/o"}, "d": {"type": "uri", "value": "http://example.org/s1"}},
+      {"a": {"type": "uri", "value": "http://example.org/x"}, "b": {"type": "uri", "value": "http://example.org/o"}, "c": {"type": "uri", "value": "http://example.org/x"}, "d": {"type": "uri", "value": "http://example.org/s0"}}
+    ]
+  }
+}
+""" .

@@ -1,0 +1,335 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Dataset and queries from Tesserakt a9578870f615f99c9950d910275b04ecf6e6efde.
+# Quads retain the original Kotlin store iteration order.
+
+<#data.nq> rdf:value """<http://example.org/a> <http://example.org/p> <http://example.org/b> .
+<http://example.org/a> <http://example.org/p> <http://example.org/c> .
+<http://example.org/b> <http://example.org/p> <http://example.org/a> .
+<http://example.org/b> <http://example.org/p> <http://example.org/c> .
+<http://example.org/c> <http://example.org/p> <http://example.org/a> .
+<http://example.org/c> <http://example.org/p> <http://example.org/b> .
+""" .
+
+
+<#fullyConnected_01.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1269
+BASE <http://example.org/>
+SELECT * WHERE {
+    <http://example.org/a> <http://example.org/p>* <http://example.org/b>
+}
+""" .
+
+<#fullyConnected_01.srj> rdf:value """{
+  "head": {"vars": []},
+  "results": {
+    "bindings": [
+      {}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_02.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1275
+BASE <http://example.org/>
+SELECT * WHERE {
+    ?a <http://example.org/p>* <http://example.org/b>
+}
+""" .
+
+<#fullyConnected_02.srj> rdf:value """{
+  "head": {"vars": ["a"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_03.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1281
+BASE <http://example.org/>
+SELECT * WHERE {
+    ?a <http://example.org/p>* ?b
+}
+""" .
+
+<#fullyConnected_03.srj> rdf:value """{
+  "head": {"vars": ["a", "b"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/a"}, "b": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/a"}, "b": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/a"}, "b": {"type": "uri", "value": "http://example.org/c"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}, "b": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}, "b": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}, "b": {"type": "uri", "value": "http://example.org/c"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}, "b": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}, "b": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}, "b": {"type": "uri", "value": "http://example.org/c"}}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_04.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1287
+BASE <http://example.org/>
+SELECT * WHERE {
+    ?a <http://example.org/p>* ?a
+}
+""" .
+
+<#fullyConnected_04.srj> rdf:value """{
+  "head": {"vars": ["a"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_05.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1293
+BASE <http://example.org/>
+SELECT * WHERE {
+    ?a (<http://example.org/p>/<http://example.org/p>/<http://example.org/p>)* <http://example.org/b>
+}
+""" .
+
+<#fullyConnected_05.srj> rdf:value """{
+  "head": {"vars": ["a"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_06.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1299
+BASE <http://example.org/>
+SELECT * WHERE {
+    ?a ((<http://example.org/p>/<http://example.org/p>)*/<http://example.org/p>)* <http://example.org/b>
+}
+""" .
+
+<#fullyConnected_06.srj> rdf:value """{
+  "head": {"vars": ["a"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_07.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1305
+BASE <http://example.org/>
+SELECT * WHERE {
+    <http://example.org/a> (<http://example.org/p>/<http://example.org/p>/<http://example.org/p>)* ?b
+}
+""" .
+
+<#fullyConnected_07.srj> rdf:value """{
+  "head": {"vars": ["b"]},
+  "results": {
+    "bindings": [
+      {"b": {"type": "uri", "value": "http://example.org/a"}},
+      {"b": {"type": "uri", "value": "http://example.org/b"}},
+      {"b": {"type": "uri", "value": "http://example.org/c"}}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_08.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1311
+BASE <http://example.org/>
+SELECT * WHERE {
+    ?a (<http://example.org/p>/<http://example.org/p>/<http://example.org/p>)* ?b
+}
+""" .
+
+<#fullyConnected_08.srj> rdf:value """{
+  "head": {"vars": ["a", "b"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/a"}, "b": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/a"}, "b": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/a"}, "b": {"type": "uri", "value": "http://example.org/c"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}, "b": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}, "b": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}, "b": {"type": "uri", "value": "http://example.org/c"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}, "b": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}, "b": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}, "b": {"type": "uri", "value": "http://example.org/c"}}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_09.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1317
+BASE <http://example.org/>
+SELECT * WHERE {
+    <http://example.org/c> (<http://example.org/p>/<http://example.org/p>/<http://example.org/p>)* <http://example.org/b>
+}
+""" .
+
+<#fullyConnected_09.srj> rdf:value """{
+  "head": {"vars": []},
+  "results": {
+    "bindings": [
+      {}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_10.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1323
+BASE <http://example.org/>
+SELECT * WHERE {
+    <http://example.org/a> <http://example.org/p>+ <http://example.org/b>
+}
+""" .
+
+<#fullyConnected_10.srj> rdf:value """{
+  "head": {"vars": []},
+  "results": {
+    "bindings": [
+      {}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_11.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1329
+BASE <http://example.org/>
+SELECT * WHERE {
+    ?a <http://example.org/p>+ <http://example.org/b>
+}
+""" .
+
+<#fullyConnected_11.srj> rdf:value """{
+  "head": {"vars": ["a"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_12.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1335
+BASE <http://example.org/>
+SELECT * WHERE {
+    ?a <http://example.org/p>+ ?b
+}
+""" .
+
+<#fullyConnected_12.srj> rdf:value """{
+  "head": {"vars": ["a", "b"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/a"}, "b": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/a"}, "b": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/a"}, "b": {"type": "uri", "value": "http://example.org/c"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}, "b": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}, "b": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}, "b": {"type": "uri", "value": "http://example.org/c"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}, "b": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}, "b": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}, "b": {"type": "uri", "value": "http://example.org/c"}}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_13.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1341
+BASE <http://example.org/>
+SELECT * WHERE {
+    ?a (<http://example.org/p>/<http://example.org/p>/<http://example.org/p>)+ <http://example.org/b>
+}
+""" .
+
+<#fullyConnected_13.srj> rdf:value """{
+  "head": {"vars": ["a"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_14.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1347
+BASE <http://example.org/>
+SELECT * WHERE {
+    ?a (<http://example.org/p>/<http://example.org/p>/<http://example.org/p>)+ ?b
+}
+""" .
+
+<#fullyConnected_14.srj> rdf:value """{
+  "head": {"vars": ["a", "b"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/a"}, "b": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/a"}, "b": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/a"}, "b": {"type": "uri", "value": "http://example.org/c"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}, "b": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}, "b": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}, "b": {"type": "uri", "value": "http://example.org/c"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}, "b": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}, "b": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}, "b": {"type": "uri", "value": "http://example.org/c"}}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_15.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1353
+BASE <http://example.org/>
+SELECT * WHERE {
+    ?a ((<http://example.org/p>/<http://example.org/p>)+/<http://example.org/p>)* <http://example.org/b>
+}
+""" .
+
+<#fullyConnected_15.srj> rdf:value """{
+  "head": {"vars": ["a"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}}
+    ]
+  }
+}
+""" .
+
+<#fullyConnected_16.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1359
+BASE <http://example.org/>
+SELECT * WHERE {
+    ?a ((<http://example.org/p>/<http://example.org/p>)*/<http://example.org/p>)+ <http://example.org/b>
+}
+""" .
+
+<#fullyConnected_16.srj> rdf:value """{
+  "head": {"vars": ["a"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "uri", "value": "http://example.org/a"}},
+      {"a": {"type": "uri", "value": "http://example.org/b"}},
+      {"a": {"type": "uri", "value": "http://example.org/c"}}
+    ]
+  }
+}
+""" .

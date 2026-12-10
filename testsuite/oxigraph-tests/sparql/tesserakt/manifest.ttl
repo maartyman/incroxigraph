@@ -1,0 +1,1014 @@
+@prefix : <https://github.com/oxigraph/oxigraph/tests/sparql/tesserakt/manifest#> .
+@prefix ox: <https://github.com/oxigraph/oxigraph/tests#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix mf: <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix qt: <http://www.w3.org/2001/sw/DataAccess/tests/test-query#> .
+
+<> a mf:Manifest ;
+    rdfs:label "Tesserakt 0.5.0 SPARQL tests" ;
+    # EXISTS/NOT EXISTS and ordering/slicing cases are disabled below.
+    # Their definitions and bundled fixtures are retained for reference.
+    mf:entries (
+        :small_01
+        :small_02
+        :small_03
+        :small_04
+        :small_05
+        :small_06
+        :small_07
+        :small_08
+        :small_09
+        :small_10
+        :small_11
+        :small_12
+        :small_13
+        :small_14
+        :small_15
+        :small_16
+        :small_17
+        :counts_01
+        :counts_02
+        :counts_03
+        :counts_04
+        :counts_05
+        :counts_06
+        :counts_07
+        :counts_08
+        :counts_09
+        :counts_10
+        :counts_11
+        :counts_12
+        :counts_13
+        :counts_14
+        :counts_15
+        :counts_16
+        # :counts_17
+        # :counts_18
+        # :counts_19
+        # :counts_20
+        # :counts_21
+        # :counts_22
+        # :counts_23
+        :timestamps_01
+        :timestamps_02
+        # :timestamps_03
+        # :timestamps_04
+        # :timestamps_05
+        # :timestamps_06
+        # :timestamps_07
+        # :timestamps_08
+        :languages_01
+        :languages_02
+        :conditional_01
+        :conditional_02
+        # :numbers_01
+        # :numbers_02
+        # :numbers_03
+        # :numbers_04
+        # :numbers_05
+        # :numbers_06
+        # :numbers_07
+        # :numbers_08
+        # :numbers_09
+        :numbers_10
+        :numbers_11
+        # :numbers_12
+        # :numbers_13
+        # :numbers_14
+        # :numbers_15
+        # :numbers_16
+        # :filtered_01
+        :filtered_02
+        :filtered_03
+        # :filtered_04
+        # :filtered_05
+        # :filtered_06
+        # :filtered_07
+        # :filtered_08
+        # :filtered_09
+        # :filtered_10
+        # :filtered_11
+        # :filtered_12
+        # :filtered_13
+        # :filtered_14
+        # :filtered_15
+        # :filtered_16
+        # :filtered_17
+        # :filtered_18
+        # :filtered_19
+        # :filtered_20
+        # :filtered_21
+        :extra_01
+        :extra_02
+        :medium_01
+        :medium_02
+        :medium_03
+        :medium_04
+        :chain_01
+        :chain_02
+        :fullyConnected_01
+        :fullyConnected_02
+        :fullyConnected_03
+        :fullyConnected_04
+        :fullyConnected_05
+        :fullyConnected_06
+        :fullyConnected_07
+        :fullyConnected_08
+        :fullyConnected_09
+        :fullyConnected_10
+        :fullyConnected_11
+        :fullyConnected_12
+        :fullyConnected_13
+        :fullyConnected_14
+        :fullyConnected_15
+        :fullyConnected_16
+        :unions_01
+        :unions_02
+        :unions_03
+        :unions_04
+        :literals_01
+        :literals_02
+        :person1_01
+        :person1_02
+        :person1_03
+        :person1_04
+        :person1_05
+        :person1_06
+        :person1_07
+        :person2_01
+        :person2_02
+        :person2_03
+        :person2_04
+        :person2_05
+        :person2_06
+        :addresses_01
+        :addresses_02
+        :addresses_03
+        :aux1_01
+        :aux1_02
+        :aux1_03
+        :aux2_01
+        :aux2_02
+        :tightlyConnected_01
+        :tightlyConnected_02
+        :tightlyConnected_03
+    ) .
+
+:small_01 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L36> ;
+    mf:action [ qt:query <small.ttl#small_01.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_01.srj> .
+
+:small_02 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L42> ;
+    mf:action [ qt:query <small.ttl#small_02.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_02.srj> .
+
+:small_03 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 3" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L48> ;
+    mf:action [ qt:query <small.ttl#small_03.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_03.srj> .
+
+:small_04 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 4" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L54> ;
+    mf:action [ qt:query <small.ttl#small_04.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_04.srj> .
+
+:small_05 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 5" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L60> ;
+    mf:action [ qt:query <small.ttl#small_05.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_05.srj> .
+
+:small_06 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 6" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L66> ;
+    mf:action [ qt:query <small.ttl#small_06.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_06.srj> .
+
+:small_07 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 7" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L73> ;
+    mf:action [ qt:query <small.ttl#small_07.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_07.srj> .
+
+:small_08 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 8" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L80> ;
+    mf:action [ qt:query <small.ttl#small_08.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_08.srj> .
+
+:small_09 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 9" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L86> ;
+    mf:action [ qt:query <small.ttl#small_09.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_09.srj> .
+
+:small_10 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 10" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L92> ;
+    mf:action [ qt:query <small.ttl#small_10.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_10.srj> .
+
+:small_11 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 11" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L98> ;
+    mf:action [ qt:query <small.ttl#small_11.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_11.srj> .
+
+:small_12 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 12" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L107> ;
+    mf:action [ qt:query <small.ttl#small_12.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_12.srj> .
+
+:small_13 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 13" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L116> ;
+    mf:action [ qt:query <small.ttl#small_13.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_13.srj> .
+
+:small_14 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 14" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L125> ;
+    mf:action [ qt:query <small.ttl#small_14.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_14.srj> .
+
+:small_15 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 15" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L134> ;
+    mf:action [ qt:query <small.ttl#small_15.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_15.srj> .
+
+:small_16 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 16" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L144> ;
+    mf:action [ qt:query <small.ttl#small_16.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_16.srj> .
+
+:small_17 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt small query 17" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L155> ;
+    mf:action [ qt:query <small.ttl#small_17.rq> ; qt:data <small.ttl#data.nq> ] ;
+    mf:result <small.ttl#small_17.srj> .
+
+:counts_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L180> ;
+    mf:action [ qt:query <counts.ttl#counts_01.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_01.srj> .
+
+:counts_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L189> ;
+    mf:action [ qt:query <counts.ttl#counts_02.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_02.srj> .
+
+:counts_03 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 3" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L201> ;
+    mf:action [ qt:query <counts.ttl#counts_03.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_03.srj> .
+
+:counts_04 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 4" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L210> ;
+    mf:action [ qt:query <counts.ttl#counts_04.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_04.srj> .
+
+:counts_05 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 5" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L222> ;
+    mf:action [ qt:query <counts.ttl#counts_05.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_05.srj> .
+
+:counts_06 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 6" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L232> ;
+    mf:action [ qt:query <counts.ttl#counts_06.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_06.srj> .
+
+:counts_07 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 7" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L242> ;
+    mf:action [ qt:query <counts.ttl#counts_07.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_07.srj> .
+
+:counts_08 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 8" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L258> ;
+    mf:action [ qt:query <counts.ttl#counts_08.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_08.srj> .
+
+:counts_09 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 9" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L267> ;
+    mf:action [ qt:query <counts.ttl#counts_09.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_09.srj> .
+
+:counts_10 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 10" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L276> ;
+    mf:action [ qt:query <counts.ttl#counts_10.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_10.srj> .
+
+:counts_11 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 11" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L295> ;
+    mf:action [ qt:query <counts.ttl#counts_11.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_11.srj> .
+
+:counts_12 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 12" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L321> ;
+    mf:action [ qt:query <counts.ttl#counts_12.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_12.srj> .
+
+:counts_13 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 13" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L336> ;
+    mf:action [ qt:query <counts.ttl#counts_13.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_13.srj> .
+
+:counts_14 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 14" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L352> ;
+    mf:action [ qt:query <counts.ttl#counts_14.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_14.srj> .
+
+:counts_15 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 15" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L363> ;
+    mf:action [ qt:query <counts.ttl#counts_15.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_15.srj> .
+
+:counts_16 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 16" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L373> ;
+    mf:action [ qt:query <counts.ttl#counts_16.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_16.srj> .
+
+:counts_17 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 17" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L386> ;
+    mf:action [ qt:query <counts.ttl#counts_17.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_17.ttl> .
+
+:counts_18 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 18" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L394> ;
+    mf:action [ qt:query <counts.ttl#counts_18.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_18.ttl> .
+
+:counts_19 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 19" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L402> ;
+    mf:action [ qt:query <counts.ttl#counts_19.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_19.ttl> .
+
+:counts_20 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 20" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L411> ;
+    mf:action [ qt:query <counts.ttl#counts_20.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_20.ttl> .
+
+:counts_21 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 21" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L419> ;
+    mf:action [ qt:query <counts.ttl#counts_21.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_21.ttl> .
+
+:counts_22 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 22" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L428> ;
+    mf:action [ qt:query <counts.ttl#counts_22.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_22.ttl> .
+
+:counts_23 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt counts query 23" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L436> ;
+    mf:action [ qt:query <counts.ttl#counts_23.rq> ; qt:data <counts.ttl#data.nq> ] ;
+    mf:result <counts.ttl#counts_23.ttl> .
+
+:timestamps_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt timestamps query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L455> ;
+    mf:action [ qt:query <timestamps.ttl#timestamps_01.rq> ; qt:data <timestamps.ttl#data.nq> ] ;
+    mf:result <timestamps.ttl#timestamps_01.srj> .
+
+:timestamps_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt timestamps query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L466> ;
+    mf:action [ qt:query <timestamps.ttl#timestamps_02.rq> ; qt:data <timestamps.ttl#data.nq> ] ;
+    mf:result <timestamps.ttl#timestamps_02.srj> .
+
+:timestamps_03 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt timestamps query 3" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L479> ;
+    mf:action [ qt:query <timestamps.ttl#timestamps_03.rq> ; qt:data <timestamps.ttl#data.nq> ] ;
+    mf:result <timestamps.ttl#timestamps_03.ttl> .
+
+:timestamps_04 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt timestamps query 4" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L488> ;
+    mf:action [ qt:query <timestamps.ttl#timestamps_04.rq> ; qt:data <timestamps.ttl#data.nq> ] ;
+    mf:result <timestamps.ttl#timestamps_04.ttl> .
+
+:timestamps_05 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt timestamps query 5" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L497> ;
+    mf:action [ qt:query <timestamps.ttl#timestamps_05.rq> ; qt:data <timestamps.ttl#data.nq> ] ;
+    mf:result <timestamps.ttl#timestamps_05.ttl> .
+
+:timestamps_06 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt timestamps query 6" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L506> ;
+    mf:action [ qt:query <timestamps.ttl#timestamps_06.rq> ; qt:data <timestamps.ttl#data.nq> ] ;
+    mf:result <timestamps.ttl#timestamps_06.ttl> .
+
+:timestamps_07 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt timestamps query 7" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L517> ;
+    mf:action [ qt:query <timestamps.ttl#timestamps_07.rq> ; qt:data <timestamps.ttl#data.nq> ] ;
+    mf:result <timestamps.ttl#timestamps_07.ttl> .
+
+:timestamps_08 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt timestamps query 8" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L528> ;
+    mf:action [ qt:query <timestamps.ttl#timestamps_08.rq> ; qt:data <timestamps.ttl#data.nq> ] ;
+    mf:result <timestamps.ttl#timestamps_08.ttl> .
+
+:languages_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt languages query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L545> ;
+    mf:action [ qt:query <languages.ttl#languages_01.rq> ; qt:data <languages.ttl#data.nq> ] ;
+    mf:result <languages.ttl#languages_01.srj> .
+
+:languages_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt languages query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L556> ;
+    mf:action [ qt:query <languages.ttl#languages_02.rq> ; qt:data <languages.ttl#data.nq> ] ;
+    mf:result <languages.ttl#languages_02.srj> .
+
+:conditional_01 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt conditional query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L578> ;
+    mf:action [ qt:query <conditional.ttl#conditional_01.rq> ; qt:data <conditional.ttl#data.nq> ] ;
+    mf:result <conditional.ttl#conditional_01.srj> .
+
+:conditional_02 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt conditional query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L586> ;
+    mf:action [ qt:query <conditional.ttl#conditional_02.rq> ; qt:data <conditional.ttl#data.nq> ] ;
+    mf:result <conditional.ttl#conditional_02.srj> .
+
+:numbers_01 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L606> ;
+    mf:action [ qt:query <numbers.ttl#numbers_01.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_01.srj> .
+
+:numbers_02 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L617> ;
+    mf:action [ qt:query <numbers.ttl#numbers_02.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_02.srj> .
+
+:numbers_03 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 3" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L628> ;
+    mf:action [ qt:query <numbers.ttl#numbers_03.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_03.srj> .
+
+:numbers_04 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 4" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L639> ;
+    mf:action [ qt:query <numbers.ttl#numbers_04.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_04.srj> .
+
+:numbers_05 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 5" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L650> ;
+    mf:action [ qt:query <numbers.ttl#numbers_05.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_05.srj> .
+
+:numbers_06 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 6" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L659> ;
+    mf:action [ qt:query <numbers.ttl#numbers_06.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_06.srj> .
+
+:numbers_07 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 7" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L671> ;
+    mf:action [ qt:query <numbers.ttl#numbers_07.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_07.srj> .
+
+:numbers_08 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 8" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L683> ;
+    mf:action [ qt:query <numbers.ttl#numbers_08.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_08.srj> .
+
+:numbers_09 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 9" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L695> ;
+    mf:action [ qt:query <numbers.ttl#numbers_09.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_09.srj> .
+
+:numbers_10 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 10" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L710> ;
+    mf:action [ qt:query <numbers.ttl#numbers_10.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_10.srj> .
+
+:numbers_11 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 11" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L719> ;
+    mf:action [ qt:query <numbers.ttl#numbers_11.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_11.srj> .
+
+:numbers_12 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 12" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L730> ;
+    mf:action [ qt:query <numbers.ttl#numbers_12.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_12.ttl> .
+
+:numbers_13 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 13" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L737> ;
+    mf:action [ qt:query <numbers.ttl#numbers_13.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_13.ttl> .
+
+:numbers_14 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 14" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L744> ;
+    mf:action [ qt:query <numbers.ttl#numbers_14.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_14.ttl> .
+
+:numbers_15 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 15" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L751> ;
+    mf:action [ qt:query <numbers.ttl#numbers_15.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_15.ttl> .
+
+:numbers_16 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt numbers query 16" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L758> ;
+    mf:action [ qt:query <numbers.ttl#numbers_16.rq> ; qt:data <numbers.ttl#data.nq> ] ;
+    mf:result <numbers.ttl#numbers_16.ttl> .
+
+:filtered_01 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L774> ;
+    mf:action [ qt:query <filtered.ttl#filtered_01.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_01.srj> .
+
+:filtered_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L786> ;
+    mf:action [ qt:query <filtered.ttl#filtered_02.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_02.srj> .
+
+:filtered_03 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 3" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L801> ;
+    mf:action [ qt:query <filtered.ttl#filtered_03.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_03.srj> .
+
+:filtered_04 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 4" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L816> ;
+    mf:action [ qt:query <filtered.ttl#filtered_04.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_04.srj> .
+
+:filtered_05 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 5" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L828> ;
+    mf:action [ qt:query <filtered.ttl#filtered_05.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_05.srj> .
+
+:filtered_06 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 6" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L840> ;
+    mf:action [ qt:query <filtered.ttl#filtered_06.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_06.srj> .
+
+:filtered_07 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 7" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L852> ;
+    mf:action [ qt:query <filtered.ttl#filtered_07.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_07.srj> .
+
+:filtered_08 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 8" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L867> ;
+    mf:action [ qt:query <filtered.ttl#filtered_08.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_08.srj> .
+
+:filtered_09 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 9" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L883> ;
+    mf:action [ qt:query <filtered.ttl#filtered_09.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_09.srj> .
+
+:filtered_10 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 10" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L901> ;
+    mf:action [ qt:query <filtered.ttl#filtered_10.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_10.srj> .
+
+:filtered_11 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 11" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L919> ;
+    mf:action [ qt:query <filtered.ttl#filtered_11.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_11.srj> .
+
+:filtered_12 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 12" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L945> ;
+    mf:action [ qt:query <filtered.ttl#filtered_12.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_12.srj> .
+
+:filtered_13 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 13" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L974> ;
+    mf:action [ qt:query <filtered.ttl#filtered_13.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_13.srj> .
+
+:filtered_14 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 14" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L986> ;
+    mf:action [ qt:query <filtered.ttl#filtered_14.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_14.srj> .
+
+:filtered_15 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 15" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L998> ;
+    mf:action [ qt:query <filtered.ttl#filtered_15.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_15.srj> .
+
+:filtered_16 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 16" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1010> ;
+    mf:action [ qt:query <filtered.ttl#filtered_16.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_16.srj> .
+
+:filtered_17 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 17" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1022> ;
+    mf:action [ qt:query <filtered.ttl#filtered_17.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_17.srj> .
+
+:filtered_18 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 18" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1040> ;
+    mf:action [ qt:query <filtered.ttl#filtered_18.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_18.srj> .
+
+:filtered_19 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 19" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1058> ;
+    mf:action [ qt:query <filtered.ttl#filtered_19.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_19.srj> .
+
+:filtered_20 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 20" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1084> ;
+    mf:action [ qt:query <filtered.ttl#filtered_20.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_20.srj> .
+
+:filtered_21 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt filtered query 21" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1103> ;
+    mf:action [ qt:query <filtered.ttl#filtered_21.rq> ; qt:data <filtered.ttl#data.nq> ] ;
+    mf:result <filtered.ttl#filtered_21.srj> .
+
+:extra_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt extra query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1134> ;
+    mf:action [ qt:query <extra.ttl#extra_01.rq> ; qt:data <extra.ttl#data.nq> ] ;
+    mf:result <extra.ttl#extra_01.srj> .
+
+:extra_02 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt extra query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1142> ;
+    mf:action [ qt:query <extra.ttl#extra_02.rq> ; qt:data <extra.ttl#data.nq> ] ;
+    mf:result <extra.ttl#extra_02.srj> .
+
+:medium_01 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt medium query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1173> ;
+    mf:action [ qt:query <medium.ttl#medium_01.rq> ; qt:data <medium.ttl#data.nq> ] ;
+    mf:result <medium.ttl#medium_01.srj> .
+
+:medium_02 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt medium query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1181> ;
+    mf:action [ qt:query <medium.ttl#medium_02.rq> ; qt:data <medium.ttl#data.nq> ] ;
+    mf:result <medium.ttl#medium_02.srj> .
+
+:medium_03 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt medium query 3" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1188> ;
+    mf:action [ qt:query <medium.ttl#medium_03.rq> ; qt:data <medium.ttl#data.nq> ] ;
+    mf:result <medium.ttl#medium_03.srj> .
+
+:medium_04 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt medium query 4" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1195> ;
+    mf:action [ qt:query <medium.ttl#medium_04.rq> ; qt:data <medium.ttl#data.nq> ] ;
+    mf:result <medium.ttl#medium_04.srj> .
+
+:chain_01 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt chain query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1223> ;
+    mf:action [ qt:query <chain.ttl#chain_01.rq> ; qt:data <chain.ttl#data.nq> ] ;
+    mf:result <chain.ttl#chain_01.srj> .
+
+:chain_02 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt chain query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1229> ;
+    mf:action [ qt:query <chain.ttl#chain_02.rq> ; qt:data <chain.ttl#data.nq> ] ;
+    mf:result <chain.ttl#chain_02.srj> .
+
+:fullyConnected_01 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1269> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_01.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_01.srj> .
+
+:fullyConnected_02 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1275> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_02.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_02.srj> .
+
+:fullyConnected_03 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 3" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1281> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_03.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_03.srj> .
+
+:fullyConnected_04 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 4" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1287> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_04.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_04.srj> .
+
+:fullyConnected_05 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 5" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1293> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_05.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_05.srj> .
+
+:fullyConnected_06 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 6" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1299> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_06.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_06.srj> .
+
+:fullyConnected_07 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 7" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1305> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_07.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_07.srj> .
+
+:fullyConnected_08 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 8" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1311> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_08.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_08.srj> .
+
+:fullyConnected_09 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 9" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1317> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_09.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_09.srj> .
+
+:fullyConnected_10 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 10" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1323> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_10.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_10.srj> .
+
+:fullyConnected_11 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 11" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1329> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_11.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_11.srj> .
+
+:fullyConnected_12 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 12" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1335> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_12.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_12.srj> .
+
+:fullyConnected_13 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 13" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1341> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_13.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_13.srj> .
+
+:fullyConnected_14 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 14" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1347> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_14.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_14.srj> .
+
+:fullyConnected_15 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 15" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1353> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_15.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_15.srj> .
+
+:fullyConnected_16 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt fullyConnected query 16" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1359> ;
+    mf:action [ qt:query <fullyConnected.ttl#fullyConnected_16.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
+    mf:result <fullyConnected.ttl#fullyConnected_16.srj> .
+
+:unions_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt unions query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1384> ;
+    mf:action [ qt:query <unions.ttl#unions_01.rq> ; qt:data <unions.ttl#data.nq> ] ;
+    mf:result <unions.ttl#unions_01.srj> .
+
+:unions_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt unions query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1400> ;
+    mf:action [ qt:query <unions.ttl#unions_02.rq> ; qt:data <unions.ttl#data.nq> ] ;
+    mf:result <unions.ttl#unions_02.srj> .
+
+:unions_03 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt unions query 3" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1416> ;
+    mf:action [ qt:query <unions.ttl#unions_03.rq> ; qt:data <unions.ttl#data.nq> ] ;
+    mf:result <unions.ttl#unions_03.srj> .
+
+:unions_04 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt unions query 4" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1423> ;
+    mf:action [ qt:query <unions.ttl#unions_04.rq> ; qt:data <unions.ttl#data.nq> ] ;
+    mf:result <unions.ttl#unions_04.srj> .
+
+:literals_01 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt literals query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1446> ;
+    mf:action [ qt:query <literals.ttl#literals_01.rq> ; qt:data <literals.ttl#data.nq> ] ;
+    mf:result <literals.ttl#literals_01.srj> .
+
+:literals_02 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt literals query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1453> ;
+    mf:action [ qt:query <literals.ttl#literals_02.rq> ; qt:data <literals.ttl#data.nq> ] ;
+    mf:result <literals.ttl#literals_02.srj> .
+
+:person1_01 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt person1 query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1477> ;
+    mf:action [ qt:query <person1.ttl#person1_01.rq> ; qt:data <person1.ttl#data.nq> ] ;
+    mf:result <person1.ttl#person1_01.srj> .
+
+:person1_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt person1 query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1479> ;
+    mf:action [ qt:query <person1.ttl#person1_02.rq> ; qt:data <person1.ttl#data.nq> ] ;
+    mf:result <person1.ttl#person1_02.srj> .
+
+:person1_03 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt person1 query 3" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1487> ;
+    mf:action [ qt:query <person1.ttl#person1_03.rq> ; qt:data <person1.ttl#data.nq> ] ;
+    mf:result <person1.ttl#person1_03.srj> .
+
+:person1_04 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt person1 query 4" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1489> ;
+    mf:action [ qt:query <person1.ttl#person1_04.rq> ; qt:data <person1.ttl#data.nq> ] ;
+    mf:result <person1.ttl#person1_04.srj> .
+
+:person1_05 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt person1 query 5" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1491> ;
+    mf:action [ qt:query <person1.ttl#person1_05.rq> ; qt:data <person1.ttl#data.nq> ] ;
+    mf:result <person1.ttl#person1_05.srj> .
+
+:person1_06 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt person1 query 6" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1493> ;
+    mf:action [ qt:query <person1.ttl#person1_06.rq> ; qt:data <person1.ttl#data.nq> ] ;
+    mf:result <person1.ttl#person1_06.srj> .
+
+:person1_07 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt person1 query 7" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1495> ;
+    mf:action [ qt:query <person1.ttl#person1_07.rq> ; qt:data <person1.ttl#data.nq> ] ;
+    mf:result <person1.ttl#person1_07.srj> .
+
+:person2_01 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt person2 query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1520> ;
+    mf:action [ qt:query <person2.ttl#person2_01.rq> ; qt:data <person2.ttl#data.nq> ] ;
+    mf:result <person2.ttl#person2_01.srj> .
+
+:person2_02 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt person2 query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1528> ;
+    mf:action [ qt:query <person2.ttl#person2_02.rq> ; qt:data <person2.ttl#data.nq> ] ;
+    mf:result <person2.ttl#person2_02.srj> .
+
+:person2_03 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt person2 query 3" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1536> ;
+    mf:action [ qt:query <person2.ttl#person2_03.rq> ; qt:data <person2.ttl#data.nq> ] ;
+    mf:result <person2.ttl#person2_03.srj> .
+
+:person2_04 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt person2 query 4" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1544> ;
+    mf:action [ qt:query <person2.ttl#person2_04.rq> ; qt:data <person2.ttl#data.nq> ] ;
+    mf:result <person2.ttl#person2_04.srj> .
+
+:person2_05 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt person2 query 5" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1552> ;
+    mf:action [ qt:query <person2.ttl#person2_05.rq> ; qt:data <person2.ttl#data.nq> ] ;
+    mf:result <person2.ttl#person2_05.srj> .
+
+:person2_06 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt person2 query 6" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1559> ;
+    mf:action [ qt:query <person2.ttl#person2_06.rq> ; qt:data <person2.ttl#data.nq> ] ;
+    mf:result <person2.ttl#person2_06.srj> .
+
+:addresses_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt addresses query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1589> ;
+    mf:action [ qt:query <addresses.ttl#addresses_01.rq> ; qt:data <addresses.ttl#data.nq> ] ;
+    mf:result <addresses.ttl#addresses_01.srj> .
+
+:addresses_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt addresses query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1603> ;
+    mf:action [ qt:query <addresses.ttl#addresses_02.rq> ; qt:data <addresses.ttl#data.nq> ] ;
+    mf:result <addresses.ttl#addresses_02.srj> .
+
+:addresses_03 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt addresses query 3" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1644> ;
+    mf:action [ qt:query <addresses.ttl#addresses_03.rq> ; qt:data <addresses.ttl#data.nq> ] ;
+    mf:result <addresses.ttl#addresses_03.srj> .
+
+:aux1_01 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt aux1 query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1701> ;
+    mf:action [ qt:query <aux1.ttl#aux1_01.rq> ; qt:data <aux1.ttl#data.nq> ] ;
+    mf:result <aux1.ttl#aux1_01.srj> .
+
+:aux1_02 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt aux1 query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1710> ;
+    mf:action [ qt:query <aux1.ttl#aux1_02.rq> ; qt:data <aux1.ttl#data.nq> ] ;
+    mf:result <aux1.ttl#aux1_02.srj> .
+
+:aux1_03 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt aux1 query 3" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1721> ;
+    mf:action [ qt:query <aux1.ttl#aux1_03.rq> ; qt:data <aux1.ttl#data.nq> ] ;
+    mf:result <aux1.ttl#aux1_03.srj> .
+
+:aux2_01 a mf:QueryEvaluationTest ;
+    mf:name "Tesserakt aux2 query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1747> ;
+    mf:action [ qt:query <aux2.ttl#aux2_01.rq> ; qt:data <aux2.ttl#data.nq> ] ;
+    mf:result <aux2.ttl#aux2_01.srj> .
+
+:aux2_02 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt aux2 query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1756> ;
+    mf:action [ qt:query <aux2.ttl#aux2_02.rq> ; qt:data <aux2.ttl#data.nq> ] ;
+    mf:result <aux2.ttl#aux2_02.srj> .
+
+:tightlyConnected_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt tightlyConnected query 1" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1782> ;
+    mf:action [ qt:query <tightlyConnected.ttl#tightlyConnected_01.rq> ; qt:data <tightlyConnected.ttl#data.nq> ] ;
+    mf:result <tightlyConnected.ttl#tightlyConnected_01.srj> .
+
+:tightlyConnected_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt tightlyConnected query 2" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1798> ;
+    mf:action [ qt:query <tightlyConnected.ttl#tightlyConnected_02.rq> ; qt:data <tightlyConnected.ttl#data.nq> ] ;
+    mf:result <tightlyConnected.ttl#tightlyConnected_02.srj> .
+
+:tightlyConnected_03 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+    mf:name "Tesserakt tightlyConnected query 3" ;
+    rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1827> ;
+    mf:action [ qt:query <tightlyConnected.ttl#tightlyConnected_03.rq> ; qt:data <tightlyConnected.ttl#data.nq> ] ;
+    mf:result <tightlyConnected.ttl#tightlyConnected_03.srj> .

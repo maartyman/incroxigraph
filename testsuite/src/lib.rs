@@ -3,6 +3,7 @@
 pub mod canonicalization_evaluator;
 pub mod evaluator;
 pub mod files;
+pub mod incremental_evaluator;
 pub mod manifest;
 pub mod parser_evaluator;
 pub mod report;
@@ -11,6 +12,7 @@ mod vocab;
 
 use crate::canonicalization_evaluator::register_canonicalization_tests;
 use crate::evaluator::TestEvaluator;
+use crate::incremental_evaluator::register_incremental_tests;
 use crate::manifest::TestManifest;
 use crate::parser_evaluator::register_parser_tests;
 use crate::sparql_evaluator::register_sparql_tests;
@@ -22,6 +24,7 @@ pub fn check_testsuite(manifest_url: &str, ignored_tests: &[&str]) -> Result<()>
     register_parser_tests(&mut evaluator);
     register_canonicalization_tests(&mut evaluator);
     register_sparql_tests(&mut evaluator);
+    register_incremental_tests(&mut evaluator);
 
     let manifest = TestManifest::new([manifest_url]);
     let results = evaluator.evaluate(manifest)?;

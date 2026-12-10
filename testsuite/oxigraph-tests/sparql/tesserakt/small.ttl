@@ -1,0 +1,360 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Dataset and queries from Tesserakt a9578870f615f99c9950d910275b04ecf6e6efde.
+# Quads retain the original Kotlin store iteration order.
+
+<#data.nq> rdf:value """<http://example.org/s> <http://example.org/path1> <http://example.org/o> .
+<http://example.org/s> <http://example.org/path2> <http://example.org/o> .
+<http://example.org/s> <http://example.org/path1> <http://example.org/i> .
+<http://example.org/i> <http://example.org/path1> <http://example.org/o> .
+""" .
+
+
+<#small_01.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L36
+BASE <http://example.org/>
+SELECT * {
+    ?s (<http://example.org/path1>|<http://example.org/path2>) ?o
+}
+""" .
+
+<#small_01.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "uri", "value": "http://example.org/i"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/i"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}}
+    ]
+  }
+}
+""" .
+
+<#small_02.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L42
+BASE <http://example.org/>
+SELECT * {
+    ?s (<http://example.org/path1>|<http://example.org/path2>) ?s
+}
+""" .
+
+<#small_02.srj> rdf:value """{
+  "head": {"vars": ["s"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#small_03.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L48
+BASE <http://example.org/>
+SELECT * {
+    ?s ?s ?s
+}
+""" .
+
+<#small_03.srj> rdf:value """{
+  "head": {"vars": ["s"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#small_04.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L54
+BASE <http://example.org/>
+SELECT * {
+    ?s (<http://example.org/path1>/!<http://example.org/path2>) ?o
+}
+""" .
+
+<#small_04.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}}
+    ]
+  }
+}
+""" .
+
+<#small_05.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L60
+BASE <http://example.org/>
+SELECT * {
+    ?s (<http://example.org/path1>|<http://example.org/path1>) ?o
+}
+""" .
+
+<#small_05.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "uri", "value": "http://example.org/i"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/i"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}}
+    ]
+  }
+}
+""" .
+
+<#small_06.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L66
+BASE <http://example.org/>
+SELECT * {
+    ?s <http://example.org/path1> ?o .
+    ?s <http://example.org/path1> ?o
+}
+""" .
+
+<#small_06.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "uri", "value": "http://example.org/i"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/i"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}}
+    ]
+  }
+}
+""" .
+
+<#small_07.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L73
+BASE <http://example.org/>
+SELECT * {
+    # should be identical to the test case above
+    ?s <http://example.org/path1> ?o , ?o
+}
+""" .
+
+<#small_07.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "uri", "value": "http://example.org/i"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/i"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}}
+    ]
+  }
+}
+""" .
+
+<#small_08.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L80
+BASE <http://example.org/>
+SELECT * {
+    ?s (<http://example.org/path1>|!<http://example.org/path2>) ?o
+}
+""" .
+
+<#small_08.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "uri", "value": "http://example.org/i"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/i"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}}
+    ]
+  }
+}
+""" .
+
+<#small_09.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L86
+BASE <http://example.org/>
+SELECT * {
+    ?s !<http://example.org/path3> ?o
+}
+""" .
+
+<#small_09.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "uri", "value": "http://example.org/i"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/i"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}}
+    ]
+  }
+}
+""" .
+
+<#small_10.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L92
+BASE <http://example.org/>
+SELECT * {
+    ?s (<http://example.org/path1>|<http://example.org/path2>)* ?o
+}
+""" .
+
+<#small_10.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "uri", "value": "http://example.org/i"}, "s": {"type": "uri", "value": "http://example.org/i"}},
+      {"o": {"type": "uri", "value": "http://example.org/i"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/i"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/o"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o": {"type": "uri", "value": "http://example.org/s"}, "s": {"type": "uri", "value": "http://example.org/s"}}
+    ]
+  }
+}
+""" .
+
+<#small_11.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L98
+BASE <http://example.org/>
+SELECT * {
+    ?s <http://example.org/path1> ?o1
+    OPTIONAL {
+        ?o1 <http://example.org/path1> ?o2
+    }
+}
+""" .
+
+<#small_11.srj> rdf:value """{
+  "head": {"vars": ["o1", "o2", "s"]},
+  "results": {
+    "bindings": [
+      {"o1": {"type": "uri", "value": "http://example.org/i"}, "o2": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o1": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/i"}},
+      {"o1": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}}
+    ]
+  }
+}
+""" .
+
+<#small_12.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L107
+BASE <http://example.org/>
+SELECT * {
+    ?s <http://example.org/path1> ?o1
+    OPTIONAL {
+        ?s <http://example.org/path2> ?o2
+    }
+}
+""" .
+
+<#small_12.srj> rdf:value """{
+  "head": {"vars": ["o1", "o2", "s"]},
+  "results": {
+    "bindings": [
+      {"o1": {"type": "uri", "value": "http://example.org/i"}, "o2": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o1": {"type": "uri", "value": "http://example.org/o"}, "o2": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o1": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/i"}}
+    ]
+  }
+}
+""" .
+
+<#small_13.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L116
+BASE <http://example.org/>
+SELECT * {
+    ?s <http://example.org/path1> ?o
+    OPTIONAL {
+        ?s <http://example.org/path2> ?o
+    }
+}
+""" .
+
+<#small_13.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "uri", "value": "http://example.org/i"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/i"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}}
+    ]
+  }
+}
+""" .
+
+<#small_14.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L125
+BASE <http://example.org/>
+SELECT * {
+    ?s <http://example.org/path1> ?o
+    OPTIONAL {
+        ?s <http://example.org/path1> ?o
+    }
+}
+""" .
+
+<#small_14.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "uri", "value": "http://example.org/i"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/i"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}}
+    ]
+  }
+}
+""" .
+
+<#small_15.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L134
+BASE <http://example.org/>
+SELECT * {
+    ?s <http://example.org/path1> ?o
+    OPTIONAL {
+        ?o <http://example.org/path1> ?o2
+        FILTER(?o != ?o2)
+    }
+}
+""" .
+
+<#small_15.srj> rdf:value """{
+  "head": {"vars": ["o", "o2", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "uri", "value": "http://example.org/i"}, "o2": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/i"}},
+      {"o": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}}
+    ]
+  }
+}
+""" .
+
+<#small_16.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L144
+BASE <http://example.org/>
+SELECT * {
+    OPTIONAL {
+        ?s1 <http://example.org/path1> ?o1
+    }
+    OPTIONAL {
+        ?s2 <http://example.org/path2> ?o2
+    }
+}
+""" .
+
+<#small_16.srj> rdf:value """{
+  "head": {"vars": ["o1", "o2", "s1", "s2"]},
+  "results": {
+    "bindings": [
+      {"o1": {"type": "uri", "value": "http://example.org/i"}, "o2": {"type": "uri", "value": "http://example.org/o"}, "s1": {"type": "uri", "value": "http://example.org/s"}, "s2": {"type": "uri", "value": "http://example.org/s"}},
+      {"o1": {"type": "uri", "value": "http://example.org/o"}, "o2": {"type": "uri", "value": "http://example.org/o"}, "s1": {"type": "uri", "value": "http://example.org/i"}, "s2": {"type": "uri", "value": "http://example.org/s"}},
+      {"o1": {"type": "uri", "value": "http://example.org/o"}, "o2": {"type": "uri", "value": "http://example.org/o"}, "s1": {"type": "uri", "value": "http://example.org/s"}, "s2": {"type": "uri", "value": "http://example.org/s"}}
+    ]
+  }
+}
+""" .
+
+<#small_17.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L155
+BASE <http://example.org/>
+SELECT * {
+    OPTIONAL {
+        ?s <http://example.org/path1> ?o1
+    }
+    OPTIONAL {
+        ?s <http://example.org/path2> ?o2
+    }
+}
+""" .
+
+<#small_17.srj> rdf:value """{
+  "head": {"vars": ["o1", "o2", "s"]},
+  "results": {
+    "bindings": [
+      {"o1": {"type": "uri", "value": "http://example.org/i"}, "o2": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o1": {"type": "uri", "value": "http://example.org/o"}, "o2": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/s"}},
+      {"o1": {"type": "uri", "value": "http://example.org/o"}, "s": {"type": "uri", "value": "http://example.org/i"}}
+    ]
+  }
+}
+""" .

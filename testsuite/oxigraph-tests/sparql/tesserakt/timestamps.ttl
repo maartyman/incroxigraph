@@ -1,0 +1,208 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Dataset and queries from Tesserakt a9578870f615f99c9950d910275b04ecf6e6efde.
+# Quads retain the original Kotlin store iteration order.
+
+<#data.nq> rdf:value """<http://example.com/user> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.com/User> .
+<http://example.com/user> <http://example.com/dob> "2000-01-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .
+<http://example.com/user2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.com/User> .
+<http://example.com/user2> <http://example.com/dob> "2020-01-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> .
+""" .
+
+
+<#timestamps_01.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L455
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT * WHERE {
+    ?s a :User .
+    ?s :dob ?dob .
+    FILTER(?dob > "2010-01-01T00:00:00Z"^^xsd:dateTime) .
+}
+""" .
+
+<#timestamps_01.srj> rdf:value """{
+  "head": {"vars": ["dob", "s"]},
+  "results": {
+    "bindings": [
+      {"dob": {"datatype": "http://www.w3.org/2001/XMLSchema#dateTime", "type": "literal", "value": "2020-01-01T01:00:00Z"}, "s": {"type": "uri", "value": "http://example.com/user2"}}
+    ]
+  }
+}
+""" .
+
+<#timestamps_02.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L466
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT * WHERE {
+    ?s a :User .
+    OPTIONAL {
+        ?s :dob ?dob .
+        FILTER(?dob > "2010-01-01T00:00:00Z"^^xsd:dateTime) .
+    }
+}
+""" .
+
+<#timestamps_02.srj> rdf:value """{
+  "head": {"vars": ["dob", "s"]},
+  "results": {
+    "bindings": [
+      {"dob": {"datatype": "http://www.w3.org/2001/XMLSchema#dateTime", "type": "literal", "value": "2020-01-01T01:00:00Z"}, "s": {"type": "uri", "value": "http://example.com/user2"}},
+      {"s": {"type": "uri", "value": "http://example.com/user"}}
+    ]
+  }
+}
+""" .
+
+<#timestamps_03.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L479
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+
+SELECT * WHERE {
+    ?s a :User .
+    ?s :dob ?dob .
+} ORDER BY ?dob
+""" .
+
+<#timestamps_03.ttl> rdf:value """@prefix rs: <http://www.w3.org/2001/sw/DataAccess/tests/result-set#> .
+
+[] a rs:ResultSet ;
+    rs:resultVariable "dob", "s" ;
+    rs:solution [
+        rs:index 1 ;
+        rs:binding [ rs:variable "dob" ; rs:value "2000-01-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ],
+            [ rs:variable "s" ; rs:value <http://example.com/user> ]
+    ] ;
+    rs:solution [
+        rs:index 2 ;
+        rs:binding [ rs:variable "dob" ; rs:value "2020-01-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ],
+            [ rs:variable "s" ; rs:value <http://example.com/user2> ]
+    ] .
+""" .
+
+<#timestamps_04.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L488
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+
+SELECT * WHERE {
+    ?s a :User .
+    ?s :dob ?dob .
+} ORDER BY ?dob LIMIT 1
+""" .
+
+<#timestamps_04.ttl> rdf:value """@prefix rs: <http://www.w3.org/2001/sw/DataAccess/tests/result-set#> .
+
+[] a rs:ResultSet ;
+    rs:resultVariable "dob", "s" ;
+    rs:solution [
+        rs:index 1 ;
+        rs:binding [ rs:variable "dob" ; rs:value "2000-01-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ],
+            [ rs:variable "s" ; rs:value <http://example.com/user> ]
+    ] .
+""" .
+
+<#timestamps_05.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L497
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+
+SELECT * WHERE {
+    ?s a :User .
+    ?s :dob ?dob .
+} ORDER BY DESC(?dob)
+""" .
+
+<#timestamps_05.ttl> rdf:value """@prefix rs: <http://www.w3.org/2001/sw/DataAccess/tests/result-set#> .
+
+[] a rs:ResultSet ;
+    rs:resultVariable "dob", "s" ;
+    rs:solution [
+        rs:index 1 ;
+        rs:binding [ rs:variable "dob" ; rs:value "2020-01-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ],
+            [ rs:variable "s" ; rs:value <http://example.com/user2> ]
+    ] ;
+    rs:solution [
+        rs:index 2 ;
+        rs:binding [ rs:variable "dob" ; rs:value "2000-01-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ],
+            [ rs:variable "s" ; rs:value <http://example.com/user> ]
+    ] .
+""" .
+
+<#timestamps_06.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L506
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+
+SELECT * WHERE {
+    ?s :dob ?dob .
+    OPTIONAL {
+        ?s a :User .
+    }
+} ORDER BY DESC(?dob)
+""" .
+
+<#timestamps_06.ttl> rdf:value """@prefix rs: <http://www.w3.org/2001/sw/DataAccess/tests/result-set#> .
+
+[] a rs:ResultSet ;
+    rs:resultVariable "dob", "s" ;
+    rs:solution [
+        rs:index 1 ;
+        rs:binding [ rs:variable "dob" ; rs:value "2020-01-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ],
+            [ rs:variable "s" ; rs:value <http://example.com/user2> ]
+    ] ;
+    rs:solution [
+        rs:index 2 ;
+        rs:binding [ rs:variable "dob" ; rs:value "2000-01-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ],
+            [ rs:variable "s" ; rs:value <http://example.com/user> ]
+    ] .
+""" .
+
+<#timestamps_07.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L517
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+
+SELECT * WHERE {
+    OPTIONAL {
+        ?s a :User .
+    }
+    ?s :dob ?dob .
+} ORDER BY DESC(?dob)
+""" .
+
+<#timestamps_07.ttl> rdf:value """@prefix rs: <http://www.w3.org/2001/sw/DataAccess/tests/result-set#> .
+
+[] a rs:ResultSet ;
+    rs:resultVariable "dob", "s" ;
+    rs:solution [
+        rs:index 1 ;
+        rs:binding [ rs:variable "dob" ; rs:value "2020-01-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ],
+            [ rs:variable "s" ; rs:value <http://example.com/user2> ]
+    ] ;
+    rs:solution [
+        rs:index 2 ;
+        rs:binding [ rs:variable "dob" ; rs:value "2000-01-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ],
+            [ rs:variable "s" ; rs:value <http://example.com/user> ]
+    ] .
+""" .
+
+<#timestamps_08.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L528
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+
+SELECT * WHERE {
+    ?s a :User .
+    ?s :dob ?dob .
+} ORDER BY DESC(?dob) LIMIT 2 OFFSET 1
+""" .
+
+<#timestamps_08.ttl> rdf:value """@prefix rs: <http://www.w3.org/2001/sw/DataAccess/tests/result-set#> .
+
+[] a rs:ResultSet ;
+    rs:resultVariable "dob", "s" ;
+    rs:solution [
+        rs:index 1 ;
+        rs:binding [ rs:variable "dob" ; rs:value "2000-01-01T01:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime> ],
+            [ rs:variable "s" ; rs:value <http://example.com/user> ]
+    ] .
+""" .

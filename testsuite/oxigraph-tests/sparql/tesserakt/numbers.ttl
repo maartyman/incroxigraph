@@ -1,0 +1,485 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Dataset and queries from Tesserakt a9578870f615f99c9950d910275b04ecf6e6efde.
+# Quads retain the original Kotlin store iteration order.
+
+<#data.nq> rdf:value """<http://example.com/a> <http://example.com/p> "1"^^<http://www.w3.org/2001/XMLSchema#int> .
+<http://example.com/a> <http://example.com/q> "1"^^<http://www.w3.org/2001/XMLSchema#int> .
+<http://example.com/a> <http://example.com/q> "2"^^<http://www.w3.org/2001/XMLSchema#int> .
+<http://example.com/b> <http://example.com/p> "3.0"^^<http://www.w3.org/2001/XMLSchema#double> .
+<http://example.com/b> <http://example.com/q> "4.0"^^<http://www.w3.org/2001/XMLSchema#double> .
+<http://example.com/b> <http://example.com/q> "5.0"^^<http://www.w3.org/2001/XMLSchema#double> .
+""" .
+
+
+<#numbers_01.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L606
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+SELECT * WHERE {
+    ?x :p ?n
+    FILTER NOT EXISTS {
+        ?x :q ?m .
+        FILTER(?n = ?m)
+    }
+}
+""" .
+
+<#numbers_01.srj> rdf:value """{
+  "head": {"vars": ["n", "x"]},
+  "results": {
+    "bindings": [
+      {"n": {"datatype": "http://www.w3.org/2001/XMLSchema#double", "type": "literal", "value": "3.0"}, "x": {"type": "uri", "value": "http://example.com/b"}}
+    ]
+  }
+}
+""" .
+
+<#numbers_02.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L617
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+SELECT * WHERE {
+    ?x :p ?n
+    FILTER NOT EXISTS {
+        ?x :q ?m .
+        FILTER(?n = ?m)
+    } .
+}
+""" .
+
+<#numbers_02.srj> rdf:value """{
+  "head": {"vars": ["n", "x"]},
+  "results": {
+    "bindings": [
+      {"n": {"datatype": "http://www.w3.org/2001/XMLSchema#double", "type": "literal", "value": "3.0"}, "x": {"type": "uri", "value": "http://example.com/b"}}
+    ]
+  }
+}
+""" .
+
+<#numbers_03.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L628
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+SELECT * WHERE {
+    ?x :p ?n
+    FILTER EXISTS {
+        ?x :q ?m .
+        FILTER(?n = ?m)
+    }
+}
+""" .
+
+<#numbers_03.srj> rdf:value """{
+  "head": {"vars": ["n", "x"]},
+  "results": {
+    "bindings": [
+      {"n": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "1"}, "x": {"type": "uri", "value": "http://example.com/a"}}
+    ]
+  }
+}
+""" .
+
+<#numbers_04.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L639
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+SELECT * WHERE {
+    ?x :p ?n
+    FILTER EXISTS {
+        ?x :q ?m .
+        FILTER(?n = ?m)
+    } .
+}
+""" .
+
+<#numbers_04.srj> rdf:value """{
+  "head": {"vars": ["n", "x"]},
+  "results": {
+    "bindings": [
+      {"n": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "1"}, "x": {"type": "uri", "value": "http://example.com/a"}}
+    ]
+  }
+}
+""" .
+
+<#numbers_05.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L650
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+SELECT * WHERE {
+    FILTER EXISTS {
+        ?x :q ?m .
+    }
+}
+""" .
+
+<#numbers_05.srj> rdf:value """{
+  "head": {"vars": []},
+  "results": {
+    "bindings": [
+      {}
+    ]
+  }
+}
+""" .
+
+<#numbers_06.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L659
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+SELECT * WHERE {
+    OPTIONAL {
+        ?x :p ?n
+    }
+    FILTER EXISTS {
+        ?x :q ?m .
+    }
+}
+""" .
+
+<#numbers_06.srj> rdf:value """{
+  "head": {"vars": ["n", "x"]},
+  "results": {
+    "bindings": [
+      {"n": {"datatype": "http://www.w3.org/2001/XMLSchema#double", "type": "literal", "value": "3.0"}, "x": {"type": "uri", "value": "http://example.com/b"}},
+      {"n": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "1"}, "x": {"type": "uri", "value": "http://example.com/a"}}
+    ]
+  }
+}
+""" .
+
+<#numbers_07.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L671
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+SELECT * WHERE {
+    OPTIONAL {
+        ?x :p ?n
+    }
+    FILTER NOT EXISTS {
+        ?x :q ?m .
+    }
+}
+""" .
+
+<#numbers_07.srj> rdf:value """{
+  "head": {"vars": ["n", "x"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#numbers_08.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L683
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+SELECT * WHERE {
+    ?x :p ?n
+    FILTER NOT EXISTS {
+        ?a1 ?a2 ?n .
+        ?x :q ?m .
+        FILTER(?n = ?m)
+    }
+}
+""" .
+
+<#numbers_08.srj> rdf:value """{
+  "head": {"vars": ["n", "x"]},
+  "results": {
+    "bindings": [
+      {"n": {"datatype": "http://www.w3.org/2001/XMLSchema#double", "type": "literal", "value": "3.0"}, "x": {"type": "uri", "value": "http://example.com/b"}}
+    ]
+  }
+}
+""" .
+
+<#numbers_09.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L695
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+SELECT * WHERE {
+    ?x :p ?n
+    FILTER NOT EXISTS {
+        {
+            ?x :q ?m .
+        } UNION {
+            ?y :q ?m .
+        }
+        FILTER(?n = ?m)
+    }
+}
+""" .
+
+<#numbers_09.srj> rdf:value """{
+  "head": {"vars": ["n", "x"]},
+  "results": {
+    "bindings": [
+      {"n": {"datatype": "http://www.w3.org/2001/XMLSchema#double", "type": "literal", "value": "3.0"}, "x": {"type": "uri", "value": "http://example.com/b"}}
+    ]
+  }
+}
+""" .
+
+<#numbers_10.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L710
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+SELECT ?n WHERE {
+    ?n :p ?c1 .
+    ?n :q ?c2 .
+    FILTER(?c1 < ?c2 - 1.5)
+}
+""" .
+
+<#numbers_10.srj> rdf:value """{
+  "head": {"vars": ["n"]},
+  "results": {
+    "bindings": [
+      {"n": {"type": "uri", "value": "http://example.com/b"}}
+    ]
+  }
+}
+""" .
+
+<#numbers_11.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L719
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+SELECT ?n WHERE {
+    ?n :p ?c1 .
+    OPTIONAL {
+        ?n :q ?c2 .
+    }
+    FILTER(?c1 < ?c2 - 1.5)
+}
+""" .
+
+<#numbers_11.srj> rdf:value """{
+  "head": {"vars": ["n"]},
+  "results": {
+    "bindings": [
+      {"n": {"type": "uri", "value": "http://example.com/b"}}
+    ]
+  }
+}
+""" .
+
+<#numbers_12.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L730
+BASE <http://example.org/>
+SELECT * {
+    ?s ?p ?v
+}
+ORDER BY ?v DESC(?s) ?p
+""" .
+
+<#numbers_12.ttl> rdf:value """@prefix rs: <http://www.w3.org/2001/sw/DataAccess/tests/result-set#> .
+
+[] a rs:ResultSet ;
+    rs:resultVariable "p", "s", "v" ;
+    rs:solution [
+        rs:index 1 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/p> ],
+            [ rs:variable "s" ; rs:value <http://example.com/a> ],
+            [ rs:variable "v" ; rs:value "1"^^<http://www.w3.org/2001/XMLSchema#int> ]
+    ] ;
+    rs:solution [
+        rs:index 2 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/a> ],
+            [ rs:variable "v" ; rs:value "1"^^<http://www.w3.org/2001/XMLSchema#int> ]
+    ] ;
+    rs:solution [
+        rs:index 3 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/a> ],
+            [ rs:variable "v" ; rs:value "2"^^<http://www.w3.org/2001/XMLSchema#int> ]
+    ] ;
+    rs:solution [
+        rs:index 4 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/p> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "3.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] ;
+    rs:solution [
+        rs:index 5 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "4.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] ;
+    rs:solution [
+        rs:index 6 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "5.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] .
+""" .
+
+<#numbers_13.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L737
+BASE <http://example.org/>
+SELECT * {
+    ?s ?p ?v
+}
+ORDER BY DESC(?v) DESC(?s) ?p
+""" .
+
+<#numbers_13.ttl> rdf:value """@prefix rs: <http://www.w3.org/2001/sw/DataAccess/tests/result-set#> .
+
+[] a rs:ResultSet ;
+    rs:resultVariable "p", "s", "v" ;
+    rs:solution [
+        rs:index 1 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "5.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] ;
+    rs:solution [
+        rs:index 2 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "4.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] ;
+    rs:solution [
+        rs:index 3 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/p> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "3.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] ;
+    rs:solution [
+        rs:index 4 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/a> ],
+            [ rs:variable "v" ; rs:value "2"^^<http://www.w3.org/2001/XMLSchema#int> ]
+    ] ;
+    rs:solution [
+        rs:index 5 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/p> ],
+            [ rs:variable "s" ; rs:value <http://example.com/a> ],
+            [ rs:variable "v" ; rs:value "1"^^<http://www.w3.org/2001/XMLSchema#int> ]
+    ] ;
+    rs:solution [
+        rs:index 6 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/a> ],
+            [ rs:variable "v" ; rs:value "1"^^<http://www.w3.org/2001/XMLSchema#int> ]
+    ] .
+""" .
+
+<#numbers_14.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L744
+BASE <http://example.org/>
+SELECT * {
+    ?s ?p ?v
+}
+ORDER BY DESC(?v) DESC(?s) ?p LIMIT 3
+""" .
+
+<#numbers_14.ttl> rdf:value """@prefix rs: <http://www.w3.org/2001/sw/DataAccess/tests/result-set#> .
+
+[] a rs:ResultSet ;
+    rs:resultVariable "p", "s", "v" ;
+    rs:solution [
+        rs:index 1 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "5.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] ;
+    rs:solution [
+        rs:index 2 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "4.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] ;
+    rs:solution [
+        rs:index 3 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/p> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "3.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] .
+""" .
+
+<#numbers_15.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L751
+BASE <http://example.org/>
+SELECT * {
+    ?s ?p ?v
+}
+ORDER BY ?v ?s DESC(?p)
+""" .
+
+<#numbers_15.ttl> rdf:value """@prefix rs: <http://www.w3.org/2001/sw/DataAccess/tests/result-set#> .
+
+[] a rs:ResultSet ;
+    rs:resultVariable "p", "s", "v" ;
+    rs:solution [
+        rs:index 1 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/a> ],
+            [ rs:variable "v" ; rs:value "1"^^<http://www.w3.org/2001/XMLSchema#int> ]
+    ] ;
+    rs:solution [
+        rs:index 2 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/p> ],
+            [ rs:variable "s" ; rs:value <http://example.com/a> ],
+            [ rs:variable "v" ; rs:value "1"^^<http://www.w3.org/2001/XMLSchema#int> ]
+    ] ;
+    rs:solution [
+        rs:index 3 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/a> ],
+            [ rs:variable "v" ; rs:value "2"^^<http://www.w3.org/2001/XMLSchema#int> ]
+    ] ;
+    rs:solution [
+        rs:index 4 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/p> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "3.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] ;
+    rs:solution [
+        rs:index 5 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "4.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] ;
+    rs:solution [
+        rs:index 6 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "5.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] .
+""" .
+
+<#numbers_16.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L758
+BASE <http://example.org/>
+SELECT * {
+    ?s ?p ?v
+}
+ORDER BY ?v ?s DESC(?p) OFFSET 1
+""" .
+
+<#numbers_16.ttl> rdf:value """@prefix rs: <http://www.w3.org/2001/sw/DataAccess/tests/result-set#> .
+
+[] a rs:ResultSet ;
+    rs:resultVariable "p", "s", "v" ;
+    rs:solution [
+        rs:index 1 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/p> ],
+            [ rs:variable "s" ; rs:value <http://example.com/a> ],
+            [ rs:variable "v" ; rs:value "1"^^<http://www.w3.org/2001/XMLSchema#int> ]
+    ] ;
+    rs:solution [
+        rs:index 2 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/a> ],
+            [ rs:variable "v" ; rs:value "2"^^<http://www.w3.org/2001/XMLSchema#int> ]
+    ] ;
+    rs:solution [
+        rs:index 3 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/p> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "3.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] ;
+    rs:solution [
+        rs:index 4 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "4.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] ;
+    rs:solution [
+        rs:index 5 ;
+        rs:binding [ rs:variable "p" ; rs:value <http://example.com/q> ],
+            [ rs:variable "s" ; rs:value <http://example.com/b> ],
+            [ rs:variable "v" ; rs:value "5.0"^^<http://www.w3.org/2001/XMLSchema#double> ]
+    ] .
+""" .

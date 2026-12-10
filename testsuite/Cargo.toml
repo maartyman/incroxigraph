@@ -23,6 +23,7 @@ oxiri.workspace = true
 oxjsonld.workspace = true
 oxstr.workspace = true
 oxttl.workspace = true
+rand.workspace = true
 spargebra.workspace = true
 sparopt.workspace = true
 spareval = { workspace = true, features = ["geosparql"] }
