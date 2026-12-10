@@ -701,7 +701,7 @@ fn workload_selected_by_filter(workload: &str) -> bool {
 
 fn read_bz2_data(url: &str) -> Vec<u8> {
     let url = Uri::from_str(url).unwrap();
-    let target_data_dir = Path::new("benches").join("data");
+    let target_data_dir = repo_root().join("lib/oxigraph/benches/data");
     fs::create_dir_all(&target_data_dir).unwrap();
     let file_path = target_data_dir.join(url.path().split('/').next_back().unwrap());
     if !file_path.exists() {

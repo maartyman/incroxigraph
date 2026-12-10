@@ -498,6 +498,9 @@ jobs:
 
   codspeed:
     runs-on: ubuntu-latest
+    env:
+      BSBM_INCREMENTAL_SCALES: "1000"
+      BSBM_INCREMENTAL_PUBLISHED_INPUTS: "1"
     permissions:
       contents: read
       id-token: write
@@ -510,9 +513,9 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: lib/oxigraph/benches/data
-          key: bench-data-${{ hashFiles('lib/oxigraph/benches/data') }}
+          key: bench-data-v3-bsbm-12663333-explore-1000
           restore-keys: |
-            bench-data
+            bench-data-v3-bsbm-12663333-
       - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
         with: { tool: cargo-codspeed }
       - run: cargo codspeed build -p incroxigraph --features http-client-native-tls

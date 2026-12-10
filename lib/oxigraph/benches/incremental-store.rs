@@ -14,8 +14,9 @@ use incroxigraph::sparql::{
 use incroxigraph::store::Store;
 use oxhttp::model::{Request, Uri};
 use spareval::IncrementalQueryableDataset;
-use spargebra::Query;
 use spargebra::algebra::QueryExpression;
+use spargebra::update::GraphUpdateOperation;
+use spargebra::{Query, Update};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::fs::File;
@@ -45,22 +46,63 @@ fn incremental_store_bsbm(c: &mut Criterion) {
         || repo_root().join("target/bsbm-incremental"),
         PathBuf::from,
     );
+    let published_inputs =
+        std::env::var("BSBM_INCREMENTAL_PUBLISHED_INPUTS").is_ok_and(|value| value == "1");
+    let default_scales = if published_inputs {
+        "1000"
+    } else {
+        "1000,10000,15000"
+    };
     let scales =
-        std::env::var("BSBM_INCREMENTAL_SCALES").unwrap_or_else(|_| "1000,10000,15000".to_owned());
+        std::env::var("BSBM_INCREMENTAL_SCALES").unwrap_or_else(|_| default_scales.to_owned());
     for scale in scales.split(',') {
         let data_size = scale
             .trim()
             .parse()
             .unwrap_or_else(|_| panic!("invalid BSBM product count: {scale}"));
-        let path = data_dir.join(format!("dataset-{data_size}.nt"));
-        let data = fs::read(&path).unwrap_or_else(|error| {
-            panic!(
-                "Could not read {}: {error}. Generate the paper's BSBM inputs as described in lib/oxigraph/benches/README.md, or set BSBM_INCREMENTAL_DATA_DIR.",
-                path.display()
-            )
-        });
+        let data = if published_inputs {
+            read_published_bsbm_snapshot(data_size)
+        } else {
+            let path = data_dir.join(format!("dataset-{data_size}.nt"));
+            fs::read(&path).unwrap_or_else(|error| {
+                panic!(
+                    "Could not read {}: {error}. Generate the paper's BSBM inputs as described in lib/oxigraph/benches/README.md, or set BSBM_INCREMENTAL_DATA_DIR.",
+                    path.display()
+                )
+            })
+        };
         do_incremental_query_update(c, &data, data_size);
     }
+}
+
+fn read_published_bsbm_snapshot(data_size: usize) -> Vec<u8> {
+    let mut data = read_bz2_data(&format!(
+        "https://zenodo.org/records/12663333/files/dataset-{data_size}.nt.bz2"
+    ));
+    data.push(b'\n');
+    let operations =
+        read_bz2_data("https://zenodo.org/records/12663333/files/exploreAndUpdate-1000.csv.bz2");
+    // The published base omits the products supplied by these INSERT DATA records.
+    // Restore the complete snapshot before generating our own update scenarios.
+    for record in csv::Reader::from_reader(operations.as_slice()).records() {
+        let record = record.unwrap();
+        if &record[1] != "update" {
+            continue;
+        }
+        for operation in Update::from_str(&record[2]).unwrap().operations {
+            if let GraphUpdateOperation::InsertData(insert) = operation {
+                for quad in insert.data {
+                    assert_eq!(
+                        quad.graph_name,
+                        spargebra::term::GraphName::DefaultGraph,
+                        "Published BSBM insertions must target the default graph"
+                    );
+                    writeln!(data, "{quad} .").unwrap();
+                }
+            }
+        }
+    }
+    data
 }
 
 #[expect(
@@ -2502,7 +2544,7 @@ fn tsv_escape(value: &str) -> String {
 
 fn read_bz2_data(url: &str) -> Vec<u8> {
     let url = Uri::from_str(url).unwrap();
-    let target_data_dir = Path::new("benches").join("data");
+    let target_data_dir = repo_root().join("lib/oxigraph/benches/data");
     fs::create_dir_all(&target_data_dir).unwrap();
     let file_path = target_data_dir.join(url.path().split('/').next_back().unwrap());
     if !file_path.exists() {

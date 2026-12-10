@@ -9,6 +9,16 @@ Run commands from the workspace root with Rust 1.88 or newer and the `rocksdb` f
 | `incremental-store` | Stream WatDiv | Static N-Triples data, ordered stream events, and generated SPARQL queries |
 | `incremental-store` | BSBM Explore and Business Intelligence | Paper-based Explore product updates; separate BI entity updates |
 
+The CodSpeed CI job runs incremental BSBM Explore at 1,000 products using the fixed
+[BSBM inputs published by Oxigraph](https://zenodo.org/records/12663333).
+It sets `BSBM_INCREMENTAL_PUBLISHED_INPUTS=1` and `BSBM_INCREMENTAL_SCALES=1000`.
+The published base dataset omits products supplied by `exploreAndUpdate-1000.csv.bz2`.
+Published-input mode combines the base dataset with all `INSERT DATA` records from
+that log to construct a complete snapshot before generating the four update scenarios.
+Both archives are downloaded automatically and cached in `lib/oxigraph/benches/data`
+regardless of the benchmark process's working directory. Published-input mode defaults
+to 1,000 products. Full paper-scale runs use the local generator inputs described below.
+
 ## Static WatDiv (`store.rs`)
 
 The default is scale `100` (10M triples). If missing, the benchmark downloads the [official WatDiv dataset and stress workload](https://dsg.uwaterloo.ca/watdiv/) into `target/watdiv/`. 
