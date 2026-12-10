@@ -185,13 +185,13 @@
     mf:action [ qt:query <small.ttl#small_05.rq> ; qt:data <small.ttl#data.nq> ] ;
     mf:result <small.ttl#small_05.srj> .
 
-:small_06 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:small_06 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt small query 6" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L66> ;
     mf:action [ qt:query <small.ttl#small_06.rq> ; qt:data <small.ttl#data.nq> ] ;
     mf:result <small.ttl#small_06.srj> .
 
-:small_07 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:small_07 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt small query 7" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L73> ;
     mf:action [ qt:query <small.ttl#small_07.rq> ; qt:data <small.ttl#data.nq> ] ;
@@ -215,31 +215,31 @@
     mf:action [ qt:query <small.ttl#small_10.rq> ; qt:data <small.ttl#data.nq> ] ;
     mf:result <small.ttl#small_10.srj> .
 
-:small_11 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:small_11 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt small query 11" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L98> ;
     mf:action [ qt:query <small.ttl#small_11.rq> ; qt:data <small.ttl#data.nq> ] ;
     mf:result <small.ttl#small_11.srj> .
 
-:small_12 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:small_12 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt small query 12" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L107> ;
     mf:action [ qt:query <small.ttl#small_12.rq> ; qt:data <small.ttl#data.nq> ] ;
     mf:result <small.ttl#small_12.srj> .
 
-:small_13 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:small_13 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt small query 13" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L116> ;
     mf:action [ qt:query <small.ttl#small_13.rq> ; qt:data <small.ttl#data.nq> ] ;
     mf:result <small.ttl#small_13.srj> .
 
-:small_14 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:small_14 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt small query 14" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L125> ;
     mf:action [ qt:query <small.ttl#small_14.rq> ; qt:data <small.ttl#data.nq> ] ;
     mf:result <small.ttl#small_14.srj> .
 
-:small_15 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:small_15 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt small query 15" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L134> ;
     mf:action [ qt:query <small.ttl#small_15.rq> ; qt:data <small.ttl#data.nq> ] ;
@@ -257,79 +257,79 @@
     mf:action [ qt:query <small.ttl#small_17.rq> ; qt:data <small.ttl#data.nq> ] ;
     mf:result <small.ttl#small_17.srj> .
 
-:counts_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_01 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 1" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L180> ;
     mf:action [ qt:query <counts.ttl#counts_01.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_01.srj> .
 
-:counts_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_02 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 2" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L189> ;
     mf:action [ qt:query <counts.ttl#counts_02.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_02.srj> .
 
-:counts_03 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_03 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 3" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L201> ;
     mf:action [ qt:query <counts.ttl#counts_03.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_03.srj> .
 
-:counts_04 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_04 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 4" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L210> ;
     mf:action [ qt:query <counts.ttl#counts_04.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_04.srj> .
 
-:counts_05 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_05 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 5" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L222> ;
     mf:action [ qt:query <counts.ttl#counts_05.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_05.srj> .
 
-:counts_06 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_06 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 6" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L232> ;
     mf:action [ qt:query <counts.ttl#counts_06.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_06.srj> .
 
-:counts_07 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_07 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 7" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L242> ;
     mf:action [ qt:query <counts.ttl#counts_07.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_07.srj> .
 
-:counts_08 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_08 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 8" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L258> ;
     mf:action [ qt:query <counts.ttl#counts_08.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_08.srj> .
 
-:counts_09 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_09 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 9" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L267> ;
     mf:action [ qt:query <counts.ttl#counts_09.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_09.srj> .
 
-:counts_10 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_10 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 10" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L276> ;
     mf:action [ qt:query <counts.ttl#counts_10.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_10.srj> .
 
-:counts_11 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_11 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 11" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L295> ;
     mf:action [ qt:query <counts.ttl#counts_11.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_11.srj> .
 
-:counts_12 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_12 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 12" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L321> ;
     mf:action [ qt:query <counts.ttl#counts_12.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_12.srj> .
 
-:counts_13 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_13 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 13" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L336> ;
     mf:action [ qt:query <counts.ttl#counts_13.rq> ; qt:data <counts.ttl#data.nq> ] ;
@@ -347,7 +347,7 @@
     mf:action [ qt:query <counts.ttl#counts_15.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_15.srj> .
 
-:counts_16 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:counts_16 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt counts query 16" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L373> ;
     mf:action [ qt:query <counts.ttl#counts_16.rq> ; qt:data <counts.ttl#data.nq> ] ;
@@ -395,13 +395,13 @@
     mf:action [ qt:query <counts.ttl#counts_23.rq> ; qt:data <counts.ttl#data.nq> ] ;
     mf:result <counts.ttl#counts_23.ttl> .
 
-:timestamps_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:timestamps_01 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt timestamps query 1" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L455> ;
     mf:action [ qt:query <timestamps.ttl#timestamps_01.rq> ; qt:data <timestamps.ttl#data.nq> ] ;
     mf:result <timestamps.ttl#timestamps_01.srj> .
 
-:timestamps_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:timestamps_02 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt timestamps query 2" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L466> ;
     mf:action [ qt:query <timestamps.ttl#timestamps_02.rq> ; qt:data <timestamps.ttl#data.nq> ] ;
@@ -443,13 +443,13 @@
     mf:action [ qt:query <timestamps.ttl#timestamps_08.rq> ; qt:data <timestamps.ttl#data.nq> ] ;
     mf:result <timestamps.ttl#timestamps_08.ttl> .
 
-:languages_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:languages_01 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt languages query 1" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L545> ;
     mf:action [ qt:query <languages.ttl#languages_01.rq> ; qt:data <languages.ttl#data.nq> ] ;
     mf:result <languages.ttl#languages_01.srj> .
 
-:languages_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:languages_02 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt languages query 2" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L556> ;
     mf:action [ qt:query <languages.ttl#languages_02.rq> ; qt:data <languages.ttl#data.nq> ] ;
@@ -521,13 +521,13 @@
     mf:action [ qt:query <numbers.ttl#numbers_09.rq> ; qt:data <numbers.ttl#data.nq> ] ;
     mf:result <numbers.ttl#numbers_09.srj> .
 
-:numbers_10 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:numbers_10 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt numbers query 10" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L710> ;
     mf:action [ qt:query <numbers.ttl#numbers_10.rq> ; qt:data <numbers.ttl#data.nq> ] ;
     mf:result <numbers.ttl#numbers_10.srj> .
 
-:numbers_11 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:numbers_11 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt numbers query 11" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L719> ;
     mf:action [ qt:query <numbers.ttl#numbers_11.rq> ; qt:data <numbers.ttl#data.nq> ] ;
@@ -569,13 +569,13 @@
     mf:action [ qt:query <filtered.ttl#filtered_01.rq> ; qt:data <filtered.ttl#data.nq> ] ;
     mf:result <filtered.ttl#filtered_01.srj> .
 
-:filtered_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:filtered_02 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt filtered query 2" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L786> ;
     mf:action [ qt:query <filtered.ttl#filtered_02.rq> ; qt:data <filtered.ttl#data.nq> ] ;
     mf:result <filtered.ttl#filtered_02.srj> .
 
-:filtered_03 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:filtered_03 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt filtered query 3" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L801> ;
     mf:action [ qt:query <filtered.ttl#filtered_03.rq> ; qt:data <filtered.ttl#data.nq> ] ;
@@ -689,7 +689,7 @@
     mf:action [ qt:query <filtered.ttl#filtered_21.rq> ; qt:data <filtered.ttl#data.nq> ] ;
     mf:result <filtered.ttl#filtered_21.srj> .
 
-:extra_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:extra_01 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt extra query 1" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1134> ;
     mf:action [ qt:query <extra.ttl#extra_01.rq> ; qt:data <extra.ttl#data.nq> ] ;
@@ -833,13 +833,13 @@
     mf:action [ qt:query <fullyConnected.ttl#fullyConnected_16.rq> ; qt:data <fullyConnected.ttl#data.nq> ] ;
     mf:result <fullyConnected.ttl#fullyConnected_16.srj> .
 
-:unions_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:unions_01 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt unions query 1" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1384> ;
     mf:action [ qt:query <unions.ttl#unions_01.rq> ; qt:data <unions.ttl#data.nq> ] ;
     mf:result <unions.ttl#unions_01.srj> .
 
-:unions_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:unions_02 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt unions query 2" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1400> ;
     mf:action [ qt:query <unions.ttl#unions_02.rq> ; qt:data <unions.ttl#data.nq> ] ;
@@ -875,13 +875,13 @@
     mf:action [ qt:query <person1.ttl#person1_01.rq> ; qt:data <person1.ttl#data.nq> ] ;
     mf:result <person1.ttl#person1_01.srj> .
 
-:person1_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:person1_02 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt person1 query 2" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1479> ;
     mf:action [ qt:query <person1.ttl#person1_02.rq> ; qt:data <person1.ttl#data.nq> ] ;
     mf:result <person1.ttl#person1_02.srj> .
 
-:person1_03 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:person1_03 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt person1 query 3" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1487> ;
     mf:action [ qt:query <person1.ttl#person1_03.rq> ; qt:data <person1.ttl#data.nq> ] ;
@@ -947,13 +947,13 @@
     mf:action [ qt:query <person2.ttl#person2_06.rq> ; qt:data <person2.ttl#data.nq> ] ;
     mf:result <person2.ttl#person2_06.srj> .
 
-:addresses_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:addresses_01 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt addresses query 1" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1589> ;
     mf:action [ qt:query <addresses.ttl#addresses_01.rq> ; qt:data <addresses.ttl#data.nq> ] ;
     mf:result <addresses.ttl#addresses_01.srj> .
 
-:addresses_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:addresses_02 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt addresses query 2" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1603> ;
     mf:action [ qt:query <addresses.ttl#addresses_02.rq> ; qt:data <addresses.ttl#data.nq> ] ;
@@ -995,19 +995,19 @@
     mf:action [ qt:query <aux2.ttl#aux2_02.rq> ; qt:data <aux2.ttl#data.nq> ] ;
     mf:result <aux2.ttl#aux2_02.srj> .
 
-:tightlyConnected_01 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:tightlyConnected_01 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt tightlyConnected query 1" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1782> ;
     mf:action [ qt:query <tightlyConnected.ttl#tightlyConnected_01.rq> ; qt:data <tightlyConnected.ttl#data.nq> ] ;
     mf:result <tightlyConnected.ttl#tightlyConnected_01.srj> .
 
-:tightlyConnected_02 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:tightlyConnected_02 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt tightlyConnected query 2" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1798> ;
     mf:action [ qt:query <tightlyConnected.ttl#tightlyConnected_02.rq> ; qt:data <tightlyConnected.ttl#data.nq> ] ;
     mf:result <tightlyConnected.ttl#tightlyConnected_02.srj> .
 
-:tightlyConnected_03 a ox:IncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
+:tightlyConnected_03 a ox:IncrementalQueryEvaluationTest, ox:OptimizedIncrementalQueryEvaluationTest, mf:QueryEvaluationTest ;
     mf:name "Tesserakt tightlyConnected query 3" ;
     rdfs:seeAlso <https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1827> ;
     mf:action [ qt:query <tightlyConnected.ttl#tightlyConnected_03.rq> ; qt:data <tightlyConnected.ttl#data.nq> ] ;

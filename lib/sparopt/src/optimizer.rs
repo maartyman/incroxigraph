@@ -15,10 +15,26 @@ pub struct Optimizer;
 
 impl Optimizer {
     pub fn optimize_query_expression(query_expression: QueryExpression) -> QueryExpression {
+        Self::optimize_query_expression_inner(query_expression, true)
+    }
+
+    /// Optimizes a query expression without introducing LATERAL joins.
+    /// Explicit LATERAL expressions in the input are preserved.
+    pub fn optimize_query_expression_without_lateral(
+        query_expression: QueryExpression,
+    ) -> QueryExpression {
+        Self::optimize_query_expression_inner(query_expression, false)
+    }
+
+    fn optimize_query_expression_inner(
+        query_expression: QueryExpression,
+        allow_lateral: bool,
+    ) -> QueryExpression {
         let input_types = VariableTypes::default();
         let query_expression = Self::normalize_pattern(query_expression, &input_types);
         let query_expression = Self::push_graph(query_expression, None, &input_types);
-        let query_expression = Self::reorder_joins(query_expression, &input_types, true);
+        let query_expression =
+            JoinOptimizer { allow_lateral }.reorder_joins(query_expression, &input_types, true);
         Self::push_filters(query_expression, Vec::new(), &input_types)
     }
 
@@ -814,8 +830,15 @@ impl Optimizer {
             ),
         }
     }
+}
 
+struct JoinOptimizer {
+    allow_lateral: bool,
+}
+
+impl JoinOptimizer {
     fn reorder_joins(
+        &self,
         query_expression: QueryExpression,
         input_types: &VariableTypes,
         replan_for_loop_join_right: bool,
@@ -835,13 +858,14 @@ impl Optimizer {
                         todo.push(*left);
                     } else {
                         not_reordered.push(
-                            (replan_for_loop_join_right
+                            (self.allow_lateral
+                                && replan_for_loop_join_right
                                 && cfg!(feature = "sep-0006")
                                 && (is_for_loop_join_candidate(&e)
                                     || has_for_loop_join_candidate(&e)))
                             .then(|| e.clone()),
                         );
-                        to_reorder.push(Self::reorder_joins(e, input_types, false));
+                        to_reorder.push(self.reorder_joins(e, input_types, false));
                     }
                 }
 
@@ -863,7 +887,7 @@ impl Optimizer {
                     .min_by_key(|i| estimate_query_expression_size(&to_reorder[*i], input_types))
                 {
                     not_yet_reordered_ids[next_entry_id] = false; // It's now done
-                    let mut output = Self::plan_join_operand(
+                    let mut output = self.plan_join_operand(
                         to_reorder[next_entry_id].clone(),
                         not_reordered[next_entry_id].take(),
                         input_types,
@@ -880,7 +904,8 @@ impl Optimizer {
                         })
                         .min_by_key(|i| {
                             // Estimation of the join cost
-                            if cfg!(feature = "sep-0006")
+                            if self.allow_lateral
+                                && cfg!(feature = "sep-0006")
                                 && is_fit_for_for_loop_join(
                                     &to_reorder[*i],
                                     input_types,
@@ -913,9 +938,10 @@ impl Optimizer {
                         let next = to_reorder[next_id].clone();
                         #[cfg(feature = "sep-0006")]
                         {
-                            output = if is_fit_for_for_loop_join(&next, input_types, &output_types)
+                            output = if self.allow_lateral
+                                && is_fit_for_for_loop_join(&next, input_types, &output_types)
                             {
-                                let next = Self::plan_for_loop_join_right(
+                                let next = self.plan_for_loop_join_right(
                                     next,
                                     not_reordered[next_id].take(),
                                     input_types,
@@ -925,7 +951,7 @@ impl Optimizer {
                             } else {
                                 QueryExpression::join(
                                     output,
-                                    Self::plan_join_operand(
+                                    self.plan_join_operand(
                                         next,
                                         not_reordered[next_id].take(),
                                         input_types,
@@ -988,8 +1014,8 @@ impl Optimizer {
             QueryExpression::Lateral { left, right } => {
                 let left_types = infer_query_expression_types(&left, input_types.clone());
                 QueryExpression::lateral(
-                    Self::reorder_joins(*left, input_types, replan_for_loop_join_right),
-                    Self::reorder_joins(*right, &left_types, replan_for_loop_join_right),
+                    self.reorder_joins(*left, input_types, replan_for_loop_join_right),
+                    self.reorder_joins(*right, &left_types, replan_for_loop_join_right),
                 )
             }
             QueryExpression::LeftJoin {
@@ -998,13 +1024,15 @@ impl Optimizer {
                 expression,
                 ..
             } => {
-                let left = Self::reorder_joins(*left, input_types, replan_for_loop_join_right);
+                let left = self.reorder_joins(*left, input_types, replan_for_loop_join_right);
                 let left_types = infer_query_expression_types(&left, input_types.clone());
                 #[cfg(feature = "sep-0006")]
                 {
                     let initial_right_types =
                         infer_query_expression_types(&right, input_types.clone());
-                    if has_common_variables(&left_types, &initial_right_types, input_types) {
+                    if self.allow_lateral
+                        && has_common_variables(&left_types, &initial_right_types, input_types)
+                    {
                         let lateral_cost = estimate_query_expression_size(&left, input_types)
                             .saturating_mul(estimate_query_expression_size(&right, &left_types));
                         let keys =
@@ -1016,7 +1044,7 @@ impl Optimizer {
                             );
 
                         if lateral_cost <= join_cost.saturating_mul(100) {
-                            let right_for_lateral = Self::reorder_joins(
+                            let right_for_lateral = self.reorder_joins(
                                 (*right).clone(),
                                 &left_types,
                                 replan_for_loop_join_right,
@@ -1041,7 +1069,7 @@ impl Optimizer {
                         }
                     }
                 }
-                let right = Self::reorder_joins(*right, input_types, replan_for_loop_join_right);
+                let right = self.reorder_joins(*right, input_types, replan_for_loop_join_right);
                 let right_types = infer_query_expression_types(&right, input_types.clone());
                 QueryExpression::left_join(
                     left,
@@ -1053,9 +1081,9 @@ impl Optimizer {
                 )
             }
             QueryExpression::Minus { left, right, .. } => {
-                let left = Self::reorder_joins(*left, input_types, replan_for_loop_join_right);
+                let left = self.reorder_joins(*left, input_types, replan_for_loop_join_right);
                 let left_types = infer_query_expression_types(&left, input_types.clone());
-                let right = Self::reorder_joins(*right, input_types, replan_for_loop_join_right);
+                let right = self.reorder_joins(*right, input_types, replan_for_loop_join_right);
                 let right_types = infer_query_expression_types(&right, input_types.clone());
                 QueryExpression::minus(
                     left,
@@ -1066,7 +1094,7 @@ impl Optimizer {
                 )
             }
             QueryExpression::Graph { graph_name, inner } => QueryExpression::graph(
-                Self::reorder_joins(*inner, input_types, replan_for_loop_join_right),
+                self.reorder_joins(*inner, input_types, replan_for_loop_join_right),
                 graph_name,
             ),
             QueryExpression::Extend {
@@ -1074,44 +1102,44 @@ impl Optimizer {
                 expression,
                 variable,
             } => QueryExpression::extend(
-                Self::reorder_joins(*inner, input_types, replan_for_loop_join_right),
+                self.reorder_joins(*inner, input_types, replan_for_loop_join_right),
                 variable,
                 expression,
             ),
             QueryExpression::Filter { inner, expression } => QueryExpression::filter(
-                Self::reorder_joins(*inner, input_types, replan_for_loop_join_right),
+                self.reorder_joins(*inner, input_types, replan_for_loop_join_right),
                 expression,
             ),
             QueryExpression::Union { inner } => QueryExpression::union_all(
                 inner
                     .into_iter()
-                    .map(|c| Self::reorder_joins(c, input_types, replan_for_loop_join_right)),
+                    .map(|c| self.reorder_joins(c, input_types, replan_for_loop_join_right)),
             ),
             QueryExpression::Slice {
                 inner,
                 offset,
                 limit,
             } => QueryExpression::slice(
-                Self::reorder_joins(*inner, input_types, replan_for_loop_join_right),
+                self.reorder_joins(*inner, input_types, replan_for_loop_join_right),
                 offset,
                 limit,
             ),
-            QueryExpression::Distinct { inner } => QueryExpression::distinct(Self::reorder_joins(
+            QueryExpression::Distinct { inner } => QueryExpression::distinct(self.reorder_joins(
                 *inner,
                 input_types,
                 replan_for_loop_join_right,
             )),
-            QueryExpression::Reduced { inner } => QueryExpression::reduced(Self::reorder_joins(
+            QueryExpression::Reduced { inner } => QueryExpression::reduced(self.reorder_joins(
                 *inner,
                 input_types,
                 replan_for_loop_join_right,
             )),
             QueryExpression::Project { inner, variables } => QueryExpression::project(
-                Self::reorder_joins(*inner, input_types, replan_for_loop_join_right),
+                self.reorder_joins(*inner, input_types, replan_for_loop_join_right),
                 variables,
             ),
             QueryExpression::OrderBy { inner, expression } => QueryExpression::order_by(
-                Self::reorder_joins(*inner, input_types, replan_for_loop_join_right),
+                self.reorder_joins(*inner, input_types, replan_for_loop_join_right),
                 expression,
             ),
             QueryExpression::Service { .. } => {
@@ -1123,7 +1151,7 @@ impl Optimizer {
                 variables,
                 aggregates,
             } => QueryExpression::group(
-                Self::reorder_joins(*inner, input_types, replan_for_loop_join_right),
+                self.reorder_joins(*inner, input_types, replan_for_loop_join_right),
                 variables,
                 aggregates,
             ),
@@ -1131,13 +1159,14 @@ impl Optimizer {
     }
 
     fn plan_join_operand(
+        &self,
         planned: QueryExpression,
         not_reordered: Option<QueryExpression>,
         input_types: &VariableTypes,
     ) -> QueryExpression {
         match not_reordered {
             Some(not_reordered) if has_for_loop_join_candidate(&not_reordered) => {
-                Self::reorder_joins(not_reordered, input_types, true)
+                self.reorder_joins(not_reordered, input_types, true)
             }
             _ => planned,
         }
@@ -1145,13 +1174,14 @@ impl Optimizer {
 
     #[cfg(feature = "sep-0006")]
     fn plan_for_loop_join_right(
+        &self,
         planned: QueryExpression,
         not_reordered: Option<QueryExpression>,
         input_types: &VariableTypes,
         left_types: &VariableTypes,
     ) -> QueryExpression {
         if let Some(not_reordered) = not_reordered {
-            let replanned = Self::reorder_joins(not_reordered, left_types, true);
+            let replanned = self.reorder_joins(not_reordered, left_types, true);
             if is_fit_for_for_loop_join(&replanned, input_types, left_types) {
                 return replanned;
             }

@@ -927,7 +927,8 @@ fn explain_incremental_expression<'a, D: IncrementalQueryableDataset<'a>>(
         );
     }
     if !evaluator.without_optimizations {
-        pattern = Optimizer::optimize_query_expression(pattern);
+        // The incremental evaluator supports hash joins, but not LATERAL joins.
+        pattern = Optimizer::optimize_query_expression_without_lateral(pattern);
     }
     let planning_duration = start_planning.elapsed();
     let (driver, explanation) =

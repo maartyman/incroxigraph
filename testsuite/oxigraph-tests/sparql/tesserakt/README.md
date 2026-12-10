@@ -45,11 +45,11 @@ their definitions and bundled fixtures retained for reference (ranges inclusive)
   `numbers_12`–`numbers_16`.
 
 Additional manifest types run 47 supported queries through the incremental
-evaluator without optimizations, and eight of those with optimizations. This
-explicit selection does not skip errors at runtime. It avoids `EXISTS`, sorting,
-slicing and remaining property paths, which incremental evaluation rejects. With
-`spareval/sep-0006`, the optimizer also introduces unsupported LATERAL plans for
-many joins; the unoptimized variants still exercise these joins incrementally.
+evaluator both with and without optimizations. This explicit selection does not
+skip errors at runtime. It avoids `EXISTS`, sorting, slicing and remaining property
+paths, which incremental evaluation rejects.
+Incremental planning uses hash joins instead of introducing LATERAL plans, including
+when `spareval/sep-0006` is enabled. Other optimizations remain enabled.
 
 For every incremental variant, the harness checks both snapshots and accumulated
 signed deltas as multisets against fresh ordinary results, including projected
@@ -72,9 +72,9 @@ and deletions become less likely as it empties. Additions select absent source
 quads; deletions select present quads. Removing and reinserting a quad moves it to
 the end of the current dataset's insertion order.
 
-The 47 supported queries, plus eight optimized variants, exercise 156,000 generated
-random updates. The fixed seed makes runs reproducible with the pinned Rust RNG
-version; the concrete random sequences differ from Kotlin's.
+The 47 supported queries, each with and without optimizations, exercise 298,000
+generated random updates. The fixed seed makes runs reproducible with the pinned
+Rust RNG version; the concrete random sequences differ from Kotlin's.
 
 Additional checks cover atomic batch insertion/deletion/reinsertion, multiple
 commits accumulated before a read, and repeated reads without changes.
