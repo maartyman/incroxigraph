@@ -270,7 +270,9 @@ jobs:
           version: ${{ steps.metadata.outputs.rust-version }}
       - run: rustup toolchain install nightly
       - run: rm Cargo.lock && cargo +nightly update -Z direct-minimal-versions
-      - run: cargo test --workspace --exclude sparql-smith --features spareval/sep-0006
+      - run: cargo check --workspace --exclude sparql-smith --features spareval/sep-0006
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - run: cargo +1.88.0 test --workspace --exclude sparql-smith --features spareval/sep-0006
 
   test_linux_address_sanitizer:
     runs-on: ubuntu-latest

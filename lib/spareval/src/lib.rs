@@ -951,16 +951,17 @@ fn prepare_incremental_pattern(
     pattern: &mut QueryExpression,
     custom_functions: &CustomFunctionRegistry,
 ) -> Result<(), QueryEvaluationError> {
-    if let QueryExpression::Graph { graph_name, inner } = pattern
-        && matches!(graph_name, NamedNodePattern::NamedNode(_))
-        && let QueryExpression::Minus { left, right, .. } = inner.as_mut()
-    {
-        // A fixed graph adds no variable to either operand's bindings.
-        for operand in [left, right] {
-            let inner = std::mem::replace(operand.as_mut(), QueryExpression::empty());
-            **operand = QueryExpression::graph(inner, graph_name.clone());
+    if let QueryExpression::Graph { graph_name, inner } = pattern {
+        if matches!(graph_name, NamedNodePattern::NamedNode(_)) {
+            if let QueryExpression::Minus { left, right, .. } = inner.as_mut() {
+                // A fixed graph adds no variable to either operand's bindings.
+                for operand in [left, right] {
+                    let inner = std::mem::replace(operand.as_mut(), QueryExpression::empty());
+                    **operand = QueryExpression::graph(inner, graph_name.clone());
+                }
+                *pattern = std::mem::replace(inner.as_mut(), QueryExpression::empty());
+            }
         }
-        *pattern = std::mem::replace(inner.as_mut(), QueryExpression::empty());
     }
 
     match pattern {

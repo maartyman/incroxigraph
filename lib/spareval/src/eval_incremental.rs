@@ -129,10 +129,10 @@ impl Future for NotifierChangeFuture<'_, '_> {
             return Poll::Ready(Ok(()));
         }
         this.notifier.register_waker(cx.waker());
-        if let Some(old_waker) = &this.cancellation_waker
-            && !old_waker.will_wake(cx.waker())
-        {
-            this.cancellation_token.unregister_waker(old_waker);
+        if let Some(old_waker) = &this.cancellation_waker {
+            if !old_waker.will_wake(cx.waker()) {
+                this.cancellation_token.unregister_waker(old_waker);
+            }
         }
         this.cancellation_token.register_waker(cx.waker());
         this.cancellation_waker = Some(cx.waker().clone());
@@ -1474,10 +1474,10 @@ impl MinMaxAccumulator {
     }
 
     fn finish(&mut self) -> Option<ExpressionTerm> {
-        if let Some(current) = &self.current
-            && self.counts.contains_key(current)
-        {
-            return Some(current.clone());
+        if let Some(current) = &self.current {
+            if self.counts.contains_key(current) {
+                return Some(current.clone());
+            }
         }
         // Only scan for a replacement when the cached extreme is no longer present.
         self.current = self

@@ -85,10 +85,10 @@ impl IncrementalState {
         let subscription_index = &self.subscription_index;
         let subscribers = &mut self.subscribers;
         subscription_index.for_each_candidate(quad, |id| {
-            if let Some(subscriber) = subscribers.get_mut(id).and_then(Option::as_mut)
-                && subscriber.pattern.matches(quad)
-            {
-                callback(subscriber);
+            if let Some(subscriber) = subscribers.get_mut(id).and_then(Option::as_mut) {
+                if subscriber.pattern.matches(quad) {
+                    callback(subscriber);
+                }
             }
         });
     }

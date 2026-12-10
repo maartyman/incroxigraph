@@ -1,6 +1,6 @@
 # Oxigraph store benchmarks
 
-Run commands from the workspace root with the `rocksdb` feature. The two targets cover BSBM as well as **different** WatDiv workloads:
+Run commands from the workspace root with Rust 1.88 or newer and the `rocksdb` feature. The two targets cover BSBM as well as **different** WatDiv workloads:
 
 | Bench target | Workload | Inputs |
 | --- | --- | --- |
