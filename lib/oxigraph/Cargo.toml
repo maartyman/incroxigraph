@@ -79,6 +79,10 @@ name = "optimizer_regression"
 required-features = ["spareval/sep-0006"]
 
 [[bench]]
+name = "incremental"
+harness = false
+
+[[bench]]
 name = "store"
 harness = false
 required-features = ["rocksdb"]

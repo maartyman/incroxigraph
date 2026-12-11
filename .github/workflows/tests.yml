@@ -498,34 +498,6 @@ jobs:
 
   codspeed:
     runs-on: ubuntu-latest
-    env:
-      BSBM_INCREMENTAL_SCALES: "1000"
-      BSBM_INCREMENTAL_PUBLISHED_INPUTS: "1"
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: true
-          persist-credentials: false
-      - uses: ./.github/actions/setup-rust
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: lib/oxigraph/benches/data
-          key: bench-data-v3-bsbm-12663333-explore-1000
-          restore-keys: |
-            bench-data-v3-bsbm-12663333-
-      - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
-        with: { tool: cargo-codspeed }
-      - run: cargo codspeed build -p incroxigraph --features http-client-native-tls
-      - uses: CodSpeedHQ/action@78102a468f96d8e0ccb92d0ec49425753fc42062 # v5.6.0
-        with:
-          run: cargo codspeed run
-          mode: simulation
-
-  codspeed_testsuite:
-    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
@@ -537,10 +509,12 @@ jobs:
       - uses: ./.github/actions/setup-rust
       - uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31
         with: { tool: cargo-codspeed }
-      - run: cargo codspeed build -p oxigraph-testsuite --features spareval/sep-0006
-      - uses: CodSpeedHQ/action@78102a468f96d8e0ccb92d0ec49425753fc42062 # v5.6.0
+      # Only the self-contained synthetic benchmark runs in CI. The BSBM and WatDiv
+      # benches (store, incremental-store) are run separately, see lib/oxigraph/benches/README.md.
+      - run: cargo codspeed build -m simulation -p incroxigraph --bench incremental
+      - uses: CodSpeedHQ/action@ca909ca8b60401c041f627a1d9117aa90dce9524 # v5.8.1
         with:
-          run: cargo codspeed run
+          run: cargo codspeed run -m simulation -p incroxigraph --bench incremental
           mode: simulation
 
   zizmor:
