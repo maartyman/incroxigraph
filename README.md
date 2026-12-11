@@ -1,5 +1,7 @@
 # Incroxigraph
 
+[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/maartyman/incroxigraph?utm_source=badge)
+
 Incroxigraph is an RDF and SPARQL database based on
 [Oxigraph](https://github.com/oxigraph/oxigraph). It adds incremental query evaluation:
 a live query maintains its answer as committed changes reach the store.
@@ -59,6 +61,8 @@ The [Rust workspace overview](lib/README.md) describes the supporting crates.
 The [Oxigraph architecture documentation](https://github.com/oxigraph/oxigraph/wiki/Architecture) describes the underlying engine.
 Store benchmarks and their inputs are documented in
 [lib/oxigraph/benches](lib/oxigraph/benches/README.md).
+The self-contained incremental query benchmarks run on every pull request with
+[CodSpeed](https://app.codspeed.io/maartyman/incroxigraph).
 
 ## Development
 

@@ -1,6 +1,6 @@
 # Oxigraph store benchmarks
 
-Run commands from the workspace root with Rust 1.88 or newer and the `rocksdb` feature. The two targets cover BSBM as well as **different** WatDiv workloads:
+Run commands from the workspace root with Rust 1.88 or newer and the `rocksdb` feature. The `store` and `incremental-store` targets cover BSBM as well as **different** WatDiv workloads:
 
 | Bench target | Workload | Inputs |
 | --- | --- | --- |
@@ -9,9 +9,9 @@ Run commands from the workspace root with Rust 1.88 or newer and the `rocksdb` f
 | `incremental-store` | Stream WatDiv | Static N-Triples data, ordered stream events, and generated SPARQL queries |
 | `incremental-store` | BSBM Explore and Business Intelligence | Paper-based Explore product updates; separate BI entity updates |
 
-The CodSpeed CI job runs incremental BSBM Explore at 1,000 products using the fixed
-[BSBM inputs published by Oxigraph](https://zenodo.org/records/12663333).
-It sets `BSBM_INCREMENTAL_PUBLISHED_INPUTS=1` and `BSBM_INCREMENTAL_SCALES=1000`.
+These targets are run separately, not in CI. To run incremental BSBM Explore at 1,000 products
+using the fixed [BSBM inputs published by Oxigraph](https://zenodo.org/records/12663333),
+set `BSBM_INCREMENTAL_PUBLISHED_INPUTS=1` and `BSBM_INCREMENTAL_SCALES=1000`.
 The published base dataset omits products supplied by `exploreAndUpdate-1000.csv.bz2`.
 Published-input mode combines the base dataset with all `INSERT DATA` records from
 that log to construct a complete snapshot before generating the four update scenarios.
@@ -140,6 +140,19 @@ cargo bench -p incroxigraph --features rocksdb --bench incremental-store -- "BSB
 
 Both BI targets use the last 300 query instances from `businessIntelligence-1000.csv.bz2`, covering query families 1–8. 
 The original BI queries are not rewritten to remove unsupported operators. On the current evaluator, query 6 is 
+supported incrementally; the other families still require unsupported operators such as ORDER BY, projection 
+expressions or EXISTS. They remain part of the ordinary BI benchmark, and incremental setup reports their exclusions.
+
+The live BI cases use scale 5000. For each supported family, setup selects a query instance with a non-empty result 
+and an entity deletion that changes its answer. It benchmarks relevant and irrelevant insertions and deletions. 
+Validation compares complete result multisets, including aggregate values and datatypes, against reevaluation before 
+and after each update; irrelevant updates must emit no deltas. Store loading, initial subscription setup and 
+validation are outside the timed maintenance work.
+
+In `incremental-store`, a `BSBM` filter skips WatDiv setup (and vice versa). An Explore filter skips BI setup, and a 
+Business Intelligence filter skips Explore setup. The general helper for stripping unsupported modifiers still 
+preserves ORDER BY; the paper's Explore query variants do not contain it.
+al BI queries are not rewritten to remove unsupported operators. On the current evaluator, query 6 is 
 supported incrementally; the other families still require unsupported operators such as ORDER BY, projection 
 expressions or EXISTS. They remain part of the ordinary BI benchmark, and incremental setup reports their exclusions.
 
