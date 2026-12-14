@@ -1,0 +1,128 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Dataset and queries from Tesserakt a9578870f615f99c9950d910275b04ecf6e6efde.
+# Quads retain the original Kotlin store iteration order.
+
+<#data.nq> rdf:value """<http://example.org/s1> <http://example.org/p1> <http://example.org/s2> .
+<http://example.org/s1> <http://example.org/p2> <http://example.org/s2> .
+<http://example.org/s1> <http://example.org/p3> <http://example.org/s2> .
+<http://example.org/s1> <http://example.org/p4> <http://example.org/s2> .
+<http://example.org/s1> <http://example.org/p5> <http://example.org/s2> .
+<http://example.org/s1> <http://example.org/p6> <http://example.org/s2> .
+<http://example.org/s2> <http://example.org/p1> <http://example.org/s3> .
+<http://example.org/s2> <http://example.org/p2> <http://example.org/s3> .
+<http://example.org/s2> <http://example.org/p3> <http://example.org/s3> .
+<http://example.org/s2> <http://example.org/p5> <http://example.org/s3> .
+<http://example.org/s2> <http://example.org/p6> <http://example.org/s3> .
+""" .
+
+
+<#tightlyConnected_01.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1782
+BASE <http://example.org/>
+PREFIX : <http://example.org/>
+SELECT * WHERE {
+    ?s :p1 ?o .
+    ?s :p2 ?o .
+    ?s :p3 ?o .
+
+    OPTIONAL {
+        ?s :p4 ?o2 .
+    }
+
+    ?s :p5 ?o2 .
+    ?s :p6 ?o2 .
+}
+""" .
+
+<#tightlyConnected_01.srj> rdf:value """{
+  "head": {"vars": ["o", "o2", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "uri", "value": "http://example.org/s2"}, "o2": {"type": "uri", "value": "http://example.org/s2"}, "s": {"type": "uri", "value": "http://example.org/s1"}},
+      {"o": {"type": "uri", "value": "http://example.org/s3"}, "o2": {"type": "uri", "value": "http://example.org/s3"}, "s": {"type": "uri", "value": "http://example.org/s2"}}
+    ]
+  }
+}
+""" .
+
+<#tightlyConnected_02.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1798
+BASE <http://example.org/>
+PREFIX : <http://example.org/>
+SELECT * WHERE {
+    {
+        ?s :p2 ?o2 .
+        ?s :p3 ?o3 .
+    } UNION {
+
+        OPTIONAL {
+            ?s :p2 ?o2 .
+        }
+
+        ?s :p4 ?o4 .
+        ?s :p5 ?o5 .
+    }
+
+    ?s :p1 ?o1 .
+
+    OPTIONAL {
+        ?o1 :p1 ?x .
+        ?o1 :p2 ?y .
+    }
+
+    OPTIONAL {
+        ?o2 ?p ?o .
+    }
+}
+""" .
+
+<#tightlyConnected_02.srj> rdf:value """{
+  "head": {"vars": ["o", "o1", "o2", "o3", "o4", "o5", "p", "s", "x", "y"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "uri", "value": "http://example.org/s3"}, "o1": {"type": "uri", "value": "http://example.org/s2"}, "o2": {"type": "uri", "value": "http://example.org/s2"}, "o3": {"type": "uri", "value": "http://example.org/s2"}, "p": {"type": "uri", "value": "http://example.org/p1"}, "s": {"type": "uri", "value": "http://example.org/s1"}, "x": {"type": "uri", "value": "http://example.org/s3"}, "y": {"type": "uri", "value": "http://example.org/s3"}},
+      {"o": {"type": "uri", "value": "http://example.org/s3"}, "o1": {"type": "uri", "value": "http://example.org/s2"}, "o2": {"type": "uri", "value": "http://example.org/s2"}, "o3": {"type": "uri", "value": "http://example.org/s2"}, "p": {"type": "uri", "value": "http://example.org/p2"}, "s": {"type": "uri", "value": "http://example.org/s1"}, "x": {"type": "uri", "value": "http://example.org/s3"}, "y": {"type": "uri", "value": "http://example.org/s3"}},
+      {"o": {"type": "uri", "value": "http://example.org/s3"}, "o1": {"type": "uri", "value": "http://example.org/s2"}, "o2": {"type": "uri", "value": "http://example.org/s2"}, "o3": {"type": "uri", "value": "http://example.org/s2"}, "p": {"type": "uri", "value": "http://example.org/p3"}, "s": {"type": "uri", "value": "http://example.org/s1"}, "x": {"type": "uri", "value": "http://example.org/s3"}, "y": {"type": "uri", "value": "http://example.org/s3"}},
+      {"o": {"type": "uri", "value": "http://example.org/s3"}, "o1": {"type": "uri", "value": "http://example.org/s2"}, "o2": {"type": "uri", "value": "http://example.org/s2"}, "o3": {"type": "uri", "value": "http://example.org/s2"}, "p": {"type": "uri", "value": "http://example.org/p5"}, "s": {"type": "uri", "value": "http://example.org/s1"}, "x": {"type": "uri", "value": "http://example.org/s3"}, "y": {"type": "uri", "value": "http://example.org/s3"}},
+      {"o": {"type": "uri", "value": "http://example.org/s3"}, "o1": {"type": "uri", "value": "http://example.org/s2"}, "o2": {"type": "uri", "value": "http://example.org/s2"}, "o3": {"type": "uri", "value": "http://example.org/s2"}, "p": {"type": "uri", "value": "http://example.org/p6"}, "s": {"type": "uri", "value": "http://example.org/s1"}, "x": {"type": "uri", "value": "http://example.org/s3"}, "y": {"type": "uri", "value": "http://example.org/s3"}},
+      {"o": {"type": "uri", "value": "http://example.org/s3"}, "o1": {"type": "uri", "value": "http://example.org/s2"}, "o2": {"type": "uri", "value": "http://example.org/s2"}, "o4": {"type": "uri", "value": "http://example.org/s2"}, "o5": {"type": "uri", "value": "http://example.org/s2"}, "p": {"type": "uri", "value": "http://example.org/p1"}, "s": {"type": "uri", "value": "http://example.org/s1"}, "x": {"type": "uri", "value": "http://example.org/s3"}, "y": {"type": "uri", "value": "http://example.org/s3"}},
+      {"o": {"type": "uri", "value": "http://example.org/s3"}, "o1": {"type": "uri", "value": "http://example.org/s2"}, "o2": {"type": "uri", "value": "http://example.org/s2"}, "o4": {"type": "uri", "value": "http://example.org/s2"}, "o5": {"type": "uri", "value": "http://example.org/s2"}, "p": {"type": "uri", "value": "http://example.org/p2"}, "s": {"type": "uri", "value": "http://example.org/s1"}, "x": {"type": "uri", "value": "http://example.org/s3"}, "y": {"type": "uri", "value": "http://example.org/s3"}},
+      {"o": {"type": "uri", "value": "http://example.org/s3"}, "o1": {"type": "uri", "value": "http://example.org/s2"}, "o2": {"type": "uri", "value": "http://example.org/s2"}, "o4": {"type": "uri", "value": "http://example.org/s2"}, "o5": {"type": "uri", "value": "http://example.org/s2"}, "p": {"type": "uri", "value": "http://example.org/p3"}, "s": {"type": "uri", "value": "http://example.org/s1"}, "x": {"type": "uri", "value": "http://example.org/s3"}, "y": {"type": "uri", "value": "http://example.org/s3"}},
+      {"o": {"type": "uri", "value": "http://example.org/s3"}, "o1": {"type": "uri", "value": "http://example.org/s2"}, "o2": {"type": "uri", "value": "http://example.org/s2"}, "o4": {"type": "uri", "value": "http://example.org/s2"}, "o5": {"type": "uri", "value": "http://example.org/s2"}, "p": {"type": "uri", "value": "http://example.org/p5"}, "s": {"type": "uri", "value": "http://example.org/s1"}, "x": {"type": "uri", "value": "http://example.org/s3"}, "y": {"type": "uri", "value": "http://example.org/s3"}},
+      {"o": {"type": "uri", "value": "http://example.org/s3"}, "o1": {"type": "uri", "value": "http://example.org/s2"}, "o2": {"type": "uri", "value": "http://example.org/s2"}, "o4": {"type": "uri", "value": "http://example.org/s2"}, "o5": {"type": "uri", "value": "http://example.org/s2"}, "p": {"type": "uri", "value": "http://example.org/p6"}, "s": {"type": "uri", "value": "http://example.org/s1"}, "x": {"type": "uri", "value": "http://example.org/s3"}, "y": {"type": "uri", "value": "http://example.org/s3"}},
+      {"o1": {"type": "uri", "value": "http://example.org/s3"}, "o2": {"type": "uri", "value": "http://example.org/s3"}, "o3": {"type": "uri", "value": "http://example.org/s3"}, "s": {"type": "uri", "value": "http://example.org/s2"}}
+    ]
+  }
+}
+""" .
+
+<#tightlyConnected_03.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1827
+BASE <http://example.org/>
+PREFIX : <http://example.org/>
+SELECT * WHERE {
+    ?s :p1 ?o1 .
+
+    # even though these OPTIONAL blocks are
+    # positioned relatively high up in the query body,
+    # they can be evaluated after the two final TPs based
+    # on the bindings they contain
+    OPTIONAL {
+        ?s :p2 ?o2 .
+    }
+    OPTIONAL {
+        ?s :p3 ?o3 .
+    }
+
+    ?s :p4 ?o4 .
+    ?s :p5 ?o5 .
+}
+""" .
+
+<#tightlyConnected_03.srj> rdf:value """{
+  "head": {"vars": ["o1", "o2", "o3", "o4", "o5", "s"]},
+  "results": {
+    "bindings": [
+      {"o1": {"type": "uri", "value": "http://example.org/s2"}, "o2": {"type": "uri", "value": "http://example.org/s2"}, "o3": {"type": "uri", "value": "http://example.org/s2"}, "o4": {"type": "uri", "value": "http://example.org/s2"}, "o5": {"type": "uri", "value": "http://example.org/s2"}, "s": {"type": "uri", "value": "http://example.org/s1"}}
+    ]
+  }
+}
+""" .

@@ -1,0 +1,56 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Dataset and queries from Tesserakt a9578870f615f99c9950d910275b04ecf6e6efde.
+# Quads retain the original Kotlin store iteration order.
+
+<#data.nq> rdf:value """<http://example.com/user> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.com/User> .
+<http://example.com/user> <http://example.com/name> "Name"@en .
+<http://example.com/user> <http://example.com/name> "Naam"@nl .
+""" .
+
+
+<#languages_01.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L545
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT * WHERE {
+    ?s a :User .
+    ?s :name ?name .
+    FILTER LANGMATCHES(LANG(?name), "en") .
+}
+""" .
+
+<#languages_01.srj> rdf:value """{
+  "head": {"vars": ["name", "s"]},
+  "results": {
+    "bindings": [
+      {"name": {"type": "literal", "value": "Name", "xml:lang": "en"}, "s": {"type": "uri", "value": "http://example.com/user"}}
+    ]
+  }
+}
+""" .
+
+<#languages_02.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L556
+BASE <http://example.org/>
+PREFIX : <http://example.com/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT * WHERE {
+    ?s a :User .
+    OPTIONAL {
+        ?s :name ?name .
+        FILTER LANGMATCHES(LANG(?name), "en") .
+    }
+}
+""" .
+
+<#languages_02.srj> rdf:value """{
+  "head": {"vars": ["name", "s"]},
+  "results": {
+    "bindings": [
+      {"name": {"type": "literal", "value": "Name", "xml:lang": "en"}, "s": {"type": "uri", "value": "http://example.com/user"}}
+    ]
+  }
+}
+""" .

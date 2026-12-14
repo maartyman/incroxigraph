@@ -19,7 +19,7 @@ pub struct Optimizer;
 
 impl Optimizer {
     pub fn optimize_query_expression(query_expression: QueryExpression) -> QueryExpression {
-        Self::optimize(query_expression, &NoStatistics)
+        Self::optimize(query_expression, &NoStatistics, true)
     }
 
     /// Optimizes the query expression, using the statistics of the queried dataset to estimate cardinalities.
@@ -27,12 +27,21 @@ impl Optimizer {
         query_expression: QueryExpression,
         statistics: &(impl Statistics + ?Sized),
     ) -> QueryExpression {
-        Self::optimize(query_expression, statistics)
+        Self::optimize(query_expression, statistics, true)
+    }
+
+    /// Optimizes a query expression without introducing LATERAL joins.
+    /// Explicit LATERAL expressions in the input are preserved.
+    pub fn optimize_query_expression_without_lateral(
+        query_expression: QueryExpression,
+    ) -> QueryExpression {
+        Self::optimize(query_expression, &NoStatistics, false)
     }
 
     fn optimize(
         query_expression: QueryExpression,
         statistics: &(impl Statistics + ?Sized),
+        allow_lateral: bool,
     ) -> QueryExpression {
         let input_types = VariableTypes::default();
         let query_expression = Self::normalize_pattern(query_expression, &input_types);
@@ -40,6 +49,7 @@ impl Optimizer {
         let query_expression = JoinReorderer {
             statistics,
             use_cost_model: true,
+            allow_lateral,
         }
         .reorder_joins(query_expression, &input_types, true);
         Self::push_filters(query_expression, Vec::new(), &input_types)
@@ -842,6 +852,7 @@ impl Optimizer {
 struct JoinReorderer<'a, S: ?Sized> {
     statistics: &'a S,
     use_cost_model: bool,
+    allow_lateral: bool,
 }
 
 impl<S: Statistics + ?Sized> JoinReorderer<'_, S> {
@@ -1116,7 +1127,9 @@ impl<S: Statistics + ?Sized> JoinReorderer<'_, S> {
                 {
                     let initial_right_types =
                         infer_query_expression_types(&right, input_types.clone());
-                    if has_common_variables(&left_types, &initial_right_types, input_types) {
+                    if self.allow_lateral
+                        && has_common_variables(&left_types, &initial_right_types, input_types)
+                    {
                         let left_estimate = estimate(&left, input_types, self.statistics);
                         let right_estimate = estimate(&right, input_types, self.statistics);
                         // Only the selected alternative recursively finalizes nested joins.
@@ -1227,6 +1240,7 @@ impl<S: Statistics + ?Sized> JoinReorderer<'_, S> {
                 Self {
                     statistics: self.statistics,
                     use_cost_model: false,
+                    allow_lateral: self.allow_lateral,
                 }
                 .reorder_joins(*inner, input_types, replan_for_loop_join_right),
                 expression,
@@ -1359,7 +1373,7 @@ impl<S: Statistics + ?Sized> JoinReorderer<'_, S> {
         input_types: &VariableTypes,
         left_types: &VariableTypes,
     ) -> Option<Cow<'p, QueryExpression>> {
-        if !cfg!(feature = "sep-0006") {
+        if !self.allow_lateral || !cfg!(feature = "sep-0006") {
             return None;
         }
         if let Some(original) = original {
@@ -1556,15 +1570,16 @@ impl<S: Statistics + ?Sized> JoinOrderSearch<'_, '_, S> {
                         if mask == 0 {
                             continue;
                         }
-                        let bound = cfg!(feature = "sep-0006").then(|| {
-                            *estimates[mask].get_or_insert_with(|| {
-                                estimate(
-                                    &self.operands[id],
-                                    left_types(),
-                                    self.reorderer.statistics,
-                                )
-                            })
-                        });
+                        let bound = (self.reorderer.allow_lateral && cfg!(feature = "sep-0006"))
+                            .then(|| {
+                                *estimates[mask].get_or_insert_with(|| {
+                                    estimate(
+                                        &self.operands[id],
+                                        left_types(),
+                                        self.reorderer.statistics,
+                                    )
+                                })
+                            });
                         (mask.count_ones() as usize, bound)
                     }
                     SubsetLookup::Other(cache) => {
@@ -2466,7 +2481,8 @@ fn wrap_in_possible_graph(
     }
 }
 
-fn does_contain_exists(expression: &Expression) -> bool {
+/// Returns whether an expression contains an EXISTS subquery.
+pub fn does_contain_exists(expression: &Expression) -> bool {
     match expression {
         Expression::Exists(_) => true,
         Expression::NamedNode(_)

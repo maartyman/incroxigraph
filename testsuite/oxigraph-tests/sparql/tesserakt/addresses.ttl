@@ -1,0 +1,96 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Dataset and queries from Tesserakt a9578870f615f99c9950d910275b04ecf6e6efde.
+# Quads retain the original Kotlin store iteration order.
+
+<#data.nq> rdf:value """<http://example.org/person1> <https://www.example.org/domicile> _:blank_0 .
+_:blank_0 <https://www.example.org/address> _:blank_1 .
+_:blank_1 <https://www.example.org/street> "Person St."^^<http://www.w3.org/2001/XMLSchema#string> .
+_:blank_1 <https://www.example.org/city> _:blank_2 .
+_:blank_2 <https://www.example.org/inhabitants> "5000"^^<http://www.w3.org/2001/XMLSchema#int> .
+<http://example.org/person2> <https://www.example.org/domicile> <http://example.org/house2> .
+<http://example.org/house2> <https://www.example.org/address> <http://example.org/address2> .
+<http://example.org/address2> <https://www.example.org/street> "Person II St."^^<http://www.w3.org/2001/XMLSchema#string> .
+<http://example.org/address2> <https://www.example.org/city> _:blank_3 .
+_:blank_3 <https://www.example.org/inhabitants> "7500"^^<http://www.w3.org/2001/XMLSchema#int> .
+<http://example.org/incomplete> <https://www.example.org/domicile> _:blank_4 .
+_:blank_4 <https://www.example.org/address> _:blank_5 .
+_:blank_5 <https://www.example.org/street> <http://example.org/unknown> .
+_:blank_5 <https://www.example.org/city> <http://example.org/unknown> .
+""" .
+
+
+<#addresses_01.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1589
+BASE <http://example.org/>
+PREFIX ex: <https://www.example.org/>
+SELECT * {
+    ?person ex:domicile [
+        ex:address [
+            ex:street ?street ;
+            ex:city [
+                ex:inhabitants ?count
+            ]
+        ]
+    ] .
+}
+""" .
+
+<#addresses_01.srj> rdf:value """{
+  "head": {"vars": ["count", "person", "street"]},
+  "results": {
+    "bindings": [
+      {"count": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "5000"}, "person": {"type": "uri", "value": "http://example.org/person1"}, "street": {"type": "literal", "value": "Person St."}},
+      {"count": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "7500"}, "person": {"type": "uri", "value": "http://example.org/person2"}, "street": {"type": "literal", "value": "Person II St."}}
+    ]
+  }
+}
+""" .
+
+<#addresses_02.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1603
+BASE <http://example.org/>
+PREFIX ex: <https://www.example.org/>
+SELECT * {
+    ?person ex:domicile ?domicile .
+    ?domicile ex:address ?address .
+    ?address ex:street ?street .
+    OPTIONAL {
+        ?address ex:city [
+            ex:inhabitants ?count
+        ]
+    }
+}
+""" .
+
+<#addresses_02.srj> rdf:value """{
+  "head": {"vars": ["address", "count", "domicile", "person", "street"]},
+  "results": {
+    "bindings": [
+      {"address": {"type": "bnode", "value": "b1"}, "count": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "5000"}, "domicile": {"type": "bnode", "value": "b0"}, "person": {"type": "uri", "value": "http://example.org/person1"}, "street": {"type": "literal", "value": "Person St."}},
+      {"address": {"type": "bnode", "value": "b3"}, "domicile": {"type": "bnode", "value": "b2"}, "person": {"type": "uri", "value": "http://example.org/incomplete"}, "street": {"type": "uri", "value": "http://example.org/unknown"}},
+      {"address": {"type": "uri", "value": "http://example.org/address2"}, "count": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "7500"}, "domicile": {"type": "uri", "value": "http://example.org/house2"}, "person": {"type": "uri", "value": "http://example.org/person2"}, "street": {"type": "literal", "value": "Person II St."}}
+    ]
+  }
+}
+""" .
+
+<#addresses_03.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1644
+BASE <http://example.org/>
+PREFIX ex: <https://www.example.org/>
+SELECT * {
+    ?a (ex:domicile/ex:address)|(ex:city/ex:inhabitants) ?b .
+}
+""" .
+
+<#addresses_03.srj> rdf:value """{
+  "head": {"vars": ["a", "b"]},
+  "results": {
+    "bindings": [
+      {"a": {"type": "bnode", "value": "b0"}, "b": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "5000"}},
+      {"a": {"type": "uri", "value": "http://example.org/address2"}, "b": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "7500"}},
+      {"a": {"type": "uri", "value": "http://example.org/incomplete"}, "b": {"type": "bnode", "value": "b1"}},
+      {"a": {"type": "uri", "value": "http://example.org/person1"}, "b": {"type": "bnode", "value": "b0"}},
+      {"a": {"type": "uri", "value": "http://example.org/person2"}, "b": {"type": "uri", "value": "http://example.org/address2"}}
+    ]
+  }
+}
+""" .

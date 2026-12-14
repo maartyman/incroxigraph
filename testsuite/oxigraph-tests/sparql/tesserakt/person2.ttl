@@ -1,0 +1,339 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Dataset and queries from Tesserakt a9578870f615f99c9950d910275b04ecf6e6efde.
+# Quads retain the original Kotlin store iteration order.
+
+<#data.nq> rdf:value """<http://example.org/person1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/person> .
+<http://example.org/person1> <https://example.org/age> "23"^^<http://www.w3.org/2001/XMLSchema#int> .
+_:blank_0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/first-note> .
+_:blank_1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/second-note> .
+_:blank_0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:blank_1 .
+_:blank_2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/third-note> .
+_:blank_1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:blank_2 .
+_:blank_3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/fourth-note> .
+_:blank_2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:blank_3 .
+_:blank_4 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/another-note> .
+_:blank_3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:blank_4 .
+_:blank_5 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/last-note> .
+_:blank_4 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:blank_5 .
+_:blank_5 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .
+<http://example.org/person1> <https://example.org/notes> _:blank_0 .
+_:blank_6 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/even-more-notes> .
+_:blank_6 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .
+<http://example.org/person1> <https://example.org/notes> _:blank_6 .
+_:blank_7 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/wrong-1> .
+_:blank_8 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/wrong-2> .
+_:blank_7 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:blank_8 .
+_:blank_9 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/wrong-3> .
+_:blank_8 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:blank_9 .
+_:blank_9 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .
+<http://example.org/person1> <https://example.org/decoy> _:blank_7 .
+""" .
+
+
+<#person2_01.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1520
+BASE <http://example.org/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?node {
+    ?node rdf:rest* ?blank .
+    ?blank rdf:rest rdf:nil .
+}
+""" .
+
+<#person2_01.srj> rdf:value """{
+  "head": {"vars": ["node"]},
+  "results": {
+    "bindings": [
+      {"node": {"type": "bnode", "value": "b0"}},
+      {"node": {"type": "bnode", "value": "b1"}},
+      {"node": {"type": "bnode", "value": "b2"}},
+      {"node": {"type": "bnode", "value": "b3"}},
+      {"node": {"type": "bnode", "value": "b4"}},
+      {"node": {"type": "bnode", "value": "b5"}},
+      {"node": {"type": "bnode", "value": "b6"}},
+      {"node": {"type": "bnode", "value": "b7"}},
+      {"node": {"type": "bnode", "value": "b8"}},
+      {"node": {"type": "bnode", "value": "b9"}}
+    ]
+  }
+}
+""" .
+
+<#person2_02.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1528
+BASE <http://example.org/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?node {
+    ?node rdf:rest+ ?blank .
+    ?blank rdf:rest rdf:nil .
+}
+""" .
+
+<#person2_02.srj> rdf:value """{
+  "head": {"vars": ["node"]},
+  "results": {
+    "bindings": [
+      {"node": {"type": "bnode", "value": "b0"}},
+      {"node": {"type": "bnode", "value": "b1"}},
+      {"node": {"type": "bnode", "value": "b2"}},
+      {"node": {"type": "bnode", "value": "b3"}},
+      {"node": {"type": "bnode", "value": "b4"}},
+      {"node": {"type": "bnode", "value": "b5"}},
+      {"node": {"type": "bnode", "value": "b6"}}
+    ]
+  }
+}
+""" .
+
+<#person2_03.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1536
+BASE <http://example.org/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX ex: <https://www.example.org/>
+SELECT ?person ?note {
+    ?person a ex:person ; ex:notes/rdf:rest*/rdf:first ?note
+}
+""" .
+
+<#person2_03.srj> rdf:value """{
+  "head": {"vars": ["note", "person"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#person2_04.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1544
+BASE <http://example.org/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX ex: <https://www.example.org/>
+SELECT ?person ?note {
+    ?person a ex:person ; ex:notes/rdf:rest+/rdf:first ?note
+}
+""" .
+
+<#person2_04.srj> rdf:value """{
+  "head": {"vars": ["note", "person"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#person2_05.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1552
+BASE <http://example.org/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT * {
+    ?s (rdf:|!rdf:)* ?o
+}
+""" .
+
+<#person2_05.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "23"}, "s": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "23"}},
+      {"o": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "23"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b0"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"type": "bnode", "value": "b0"}, "s": {"type": "bnode", "value": "b8"}},
+      {"o": {"type": "bnode", "value": "b0"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b1"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"type": "bnode", "value": "b1"}, "s": {"type": "bnode", "value": "b1"}},
+      {"o": {"type": "bnode", "value": "b1"}, "s": {"type": "bnode", "value": "b8"}},
+      {"o": {"type": "bnode", "value": "b1"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b2"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "bnode", "value": "b2"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b3"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "bnode", "value": "b3"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "bnode", "value": "b3"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b4"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "bnode", "value": "b4"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "bnode", "value": "b4"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "bnode", "value": "b4"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b5"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "bnode", "value": "b5"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "bnode", "value": "b5"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "bnode", "value": "b5"}, "s": {"type": "bnode", "value": "b5"}},
+      {"o": {"type": "bnode", "value": "b5"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b6"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "bnode", "value": "b6"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "bnode", "value": "b6"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "bnode", "value": "b6"}, "s": {"type": "bnode", "value": "b5"}},
+      {"o": {"type": "bnode", "value": "b6"}, "s": {"type": "bnode", "value": "b6"}},
+      {"o": {"type": "bnode", "value": "b6"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b7"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "bnode", "value": "b7"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "bnode", "value": "b7"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "bnode", "value": "b7"}, "s": {"type": "bnode", "value": "b5"}},
+      {"o": {"type": "bnode", "value": "b7"}, "s": {"type": "bnode", "value": "b6"}},
+      {"o": {"type": "bnode", "value": "b7"}, "s": {"type": "bnode", "value": "b7"}},
+      {"o": {"type": "bnode", "value": "b7"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b8"}, "s": {"type": "bnode", "value": "b8"}},
+      {"o": {"type": "bnode", "value": "b8"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b9"}, "s": {"type": "bnode", "value": "b9"}},
+      {"o": {"type": "bnode", "value": "b9"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/another-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://example.org/another-note"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "uri", "value": "http://example.org/another-note"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "uri", "value": "http://example.org/another-note"}, "s": {"type": "bnode", "value": "b5"}},
+      {"o": {"type": "uri", "value": "http://example.org/another-note"}, "s": {"type": "bnode", "value": "b6"}},
+      {"o": {"type": "uri", "value": "http://example.org/another-note"}, "s": {"type": "uri", "value": "http://example.org/another-note"}},
+      {"o": {"type": "uri", "value": "http://example.org/another-note"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/even-more-notes"}, "s": {"type": "bnode", "value": "b9"}},
+      {"o": {"type": "uri", "value": "http://example.org/even-more-notes"}, "s": {"type": "uri", "value": "http://example.org/even-more-notes"}},
+      {"o": {"type": "uri", "value": "http://example.org/even-more-notes"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/first-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://example.org/first-note"}, "s": {"type": "uri", "value": "http://example.org/first-note"}},
+      {"o": {"type": "uri", "value": "http://example.org/first-note"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/fourth-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://example.org/fourth-note"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "uri", "value": "http://example.org/fourth-note"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "uri", "value": "http://example.org/fourth-note"}, "s": {"type": "bnode", "value": "b5"}},
+      {"o": {"type": "uri", "value": "http://example.org/fourth-note"}, "s": {"type": "uri", "value": "http://example.org/fourth-note"}},
+      {"o": {"type": "uri", "value": "http://example.org/fourth-note"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "bnode", "value": "b5"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "bnode", "value": "b6"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "bnode", "value": "b7"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "uri", "value": "http://example.org/last-note"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/person"}, "s": {"type": "uri", "value": "http://example.org/person"}},
+      {"o": {"type": "uri", "value": "http://example.org/person"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/person1"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/second-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://example.org/second-note"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "uri", "value": "http://example.org/second-note"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/second-note"}, "s": {"type": "uri", "value": "http://example.org/second-note"}},
+      {"o": {"type": "uri", "value": "http://example.org/third-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://example.org/third-note"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "uri", "value": "http://example.org/third-note"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "uri", "value": "http://example.org/third-note"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/third-note"}, "s": {"type": "uri", "value": "http://example.org/third-note"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-1"}, "s": {"type": "bnode", "value": "b8"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-1"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-1"}, "s": {"type": "uri", "value": "http://example.org/wrong-1"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-2"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-2"}, "s": {"type": "bnode", "value": "b8"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-2"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-2"}, "s": {"type": "uri", "value": "http://example.org/wrong-2"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-3"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-3"}, "s": {"type": "bnode", "value": "b1"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-3"}, "s": {"type": "bnode", "value": "b8"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-3"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-3"}, "s": {"type": "uri", "value": "http://example.org/wrong-3"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b1"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b5"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b6"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b7"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b8"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b9"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}}
+    ]
+  }
+}
+""" .
+
+<#person2_06.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1559
+BASE <http://example.org/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT * {
+    ?s (rdf:|!rdf:)+ ?o
+}
+""" .
+
+<#person2_06.srj> rdf:value """{
+  "head": {"vars": ["o", "s"]},
+  "results": {
+    "bindings": [
+      {"o": {"datatype": "http://www.w3.org/2001/XMLSchema#int", "type": "literal", "value": "23"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b0"}, "s": {"type": "bnode", "value": "b8"}},
+      {"o": {"type": "bnode", "value": "b0"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b1"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"type": "bnode", "value": "b1"}, "s": {"type": "bnode", "value": "b8"}},
+      {"o": {"type": "bnode", "value": "b1"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b2"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b3"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "bnode", "value": "b3"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b4"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "bnode", "value": "b4"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "bnode", "value": "b4"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b5"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "bnode", "value": "b5"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "bnode", "value": "b5"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "bnode", "value": "b5"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b6"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "bnode", "value": "b6"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "bnode", "value": "b6"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "bnode", "value": "b6"}, "s": {"type": "bnode", "value": "b5"}},
+      {"o": {"type": "bnode", "value": "b6"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b7"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "bnode", "value": "b7"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "bnode", "value": "b7"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "bnode", "value": "b7"}, "s": {"type": "bnode", "value": "b5"}},
+      {"o": {"type": "bnode", "value": "b7"}, "s": {"type": "bnode", "value": "b6"}},
+      {"o": {"type": "bnode", "value": "b7"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b8"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "bnode", "value": "b9"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/another-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://example.org/another-note"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "uri", "value": "http://example.org/another-note"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "uri", "value": "http://example.org/another-note"}, "s": {"type": "bnode", "value": "b5"}},
+      {"o": {"type": "uri", "value": "http://example.org/another-note"}, "s": {"type": "bnode", "value": "b6"}},
+      {"o": {"type": "uri", "value": "http://example.org/another-note"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/even-more-notes"}, "s": {"type": "bnode", "value": "b9"}},
+      {"o": {"type": "uri", "value": "http://example.org/even-more-notes"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/first-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://example.org/first-note"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/fourth-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://example.org/fourth-note"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "uri", "value": "http://example.org/fourth-note"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "uri", "value": "http://example.org/fourth-note"}, "s": {"type": "bnode", "value": "b5"}},
+      {"o": {"type": "uri", "value": "http://example.org/fourth-note"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "bnode", "value": "b5"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "bnode", "value": "b6"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "bnode", "value": "b7"}},
+      {"o": {"type": "uri", "value": "http://example.org/last-note"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/person"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/second-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://example.org/second-note"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "uri", "value": "http://example.org/second-note"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/third-note"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://example.org/third-note"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "uri", "value": "http://example.org/third-note"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "uri", "value": "http://example.org/third-note"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-1"}, "s": {"type": "bnode", "value": "b8"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-1"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-2"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-2"}, "s": {"type": "bnode", "value": "b8"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-2"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-3"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-3"}, "s": {"type": "bnode", "value": "b1"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-3"}, "s": {"type": "bnode", "value": "b8"}},
+      {"o": {"type": "uri", "value": "http://example.org/wrong-3"}, "s": {"type": "uri", "value": "http://example.org/person1"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b0"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b1"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b2"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b3"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b4"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b5"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b6"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b7"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b8"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "bnode", "value": "b9"}},
+      {"o": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"}, "s": {"type": "uri", "value": "http://example.org/person1"}}
+    ]
+  }
+}
+""" .

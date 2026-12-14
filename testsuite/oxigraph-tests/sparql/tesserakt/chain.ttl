@@ -1,0 +1,75 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Dataset and queries from Tesserakt a9578870f615f99c9950d910275b04ecf6e6efde.
+# Quads retain the original Kotlin store iteration order.
+
+<#data.nq> rdf:value """<http://example.org/start> <http://example.org/path> <http://example.org/end> .
+<http://example.org/start> <http://example.org/path> _:blank_0 .
+_:blank_0 <http://example.org/path> <http://example.org/end> .
+_:blank_0 <http://example.org/path> _:blank_1 .
+_:blank_1 <http://example.org/path> <http://example.org/end> .
+_:blank_1 <http://example.org/path> _:blank_2 .
+_:blank_2 <http://example.org/path> <http://example.org/end> .
+""" .
+
+
+<#chain_01.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1223
+BASE <http://example.org/>
+SELECT ?s ?e {
+    ?s (<http://example.org/path>/<http://example.org/path>)* ?e
+}
+""" .
+
+<#chain_01.srj> rdf:value """{
+  "head": {"vars": ["e", "s"]},
+  "results": {
+    "bindings": [
+      {"e": {"type": "bnode", "value": "b0"}, "s": {"type": "bnode", "value": "b0"}},
+      {"e": {"type": "bnode", "value": "b1"}, "s": {"type": "bnode", "value": "b0"}},
+      {"e": {"type": "bnode", "value": "b1"}, "s": {"type": "bnode", "value": "b1"}},
+      {"e": {"type": "bnode", "value": "b2"}, "s": {"type": "bnode", "value": "b2"}},
+      {"e": {"type": "bnode", "value": "b2"}, "s": {"type": "uri", "value": "http://example.org/start"}},
+      {"e": {"type": "uri", "value": "http://example.org/end"}, "s": {"type": "bnode", "value": "b0"}},
+      {"e": {"type": "uri", "value": "http://example.org/end"}, "s": {"type": "bnode", "value": "b2"}},
+      {"e": {"type": "uri", "value": "http://example.org/end"}, "s": {"type": "uri", "value": "http://example.org/end"}},
+      {"e": {"type": "uri", "value": "http://example.org/end"}, "s": {"type": "uri", "value": "http://example.org/start"}},
+      {"e": {"type": "uri", "value": "http://example.org/start"}, "s": {"type": "uri", "value": "http://example.org/start"}}
+    ]
+  }
+}
+""" .
+
+<#chain_02.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1229
+BASE <http://example.org/>
+SELECT * {
+    # This line is apparently not valid SPARQL; oh well
+    # ?s (<http://example.org/path>*)/?p ?e
+    ?s <http://example.org/path>* ?b .
+    ?b ?p ?e
+}
+""" .
+
+<#chain_02.srj> rdf:value """{
+  "head": {"vars": ["b", "e", "p", "s"]},
+  "results": {
+    "bindings": [
+      {"b": {"type": "bnode", "value": "b0"}, "e": {"type": "bnode", "value": "b1"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "bnode", "value": "b0"}},
+      {"b": {"type": "bnode", "value": "b0"}, "e": {"type": "bnode", "value": "b1"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "uri", "value": "http://example.org/start"}},
+      {"b": {"type": "bnode", "value": "b0"}, "e": {"type": "uri", "value": "http://example.org/end"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "bnode", "value": "b0"}},
+      {"b": {"type": "bnode", "value": "b0"}, "e": {"type": "uri", "value": "http://example.org/end"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "uri", "value": "http://example.org/start"}},
+      {"b": {"type": "bnode", "value": "b1"}, "e": {"type": "bnode", "value": "b2"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "bnode", "value": "b0"}},
+      {"b": {"type": "bnode", "value": "b1"}, "e": {"type": "bnode", "value": "b2"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "bnode", "value": "b1"}},
+      {"b": {"type": "bnode", "value": "b1"}, "e": {"type": "bnode", "value": "b2"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "uri", "value": "http://example.org/start"}},
+      {"b": {"type": "bnode", "value": "b1"}, "e": {"type": "uri", "value": "http://example.org/end"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "bnode", "value": "b0"}},
+      {"b": {"type": "bnode", "value": "b1"}, "e": {"type": "uri", "value": "http://example.org/end"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "bnode", "value": "b1"}},
+      {"b": {"type": "bnode", "value": "b1"}, "e": {"type": "uri", "value": "http://example.org/end"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "uri", "value": "http://example.org/start"}},
+      {"b": {"type": "bnode", "value": "b2"}, "e": {"type": "uri", "value": "http://example.org/end"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "bnode", "value": "b0"}},
+      {"b": {"type": "bnode", "value": "b2"}, "e": {"type": "uri", "value": "http://example.org/end"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "bnode", "value": "b1"}},
+      {"b": {"type": "bnode", "value": "b2"}, "e": {"type": "uri", "value": "http://example.org/end"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "bnode", "value": "b2"}},
+      {"b": {"type": "bnode", "value": "b2"}, "e": {"type": "uri", "value": "http://example.org/end"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "uri", "value": "http://example.org/start"}},
+      {"b": {"type": "uri", "value": "http://example.org/start"}, "e": {"type": "bnode", "value": "b0"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "uri", "value": "http://example.org/start"}},
+      {"b": {"type": "uri", "value": "http://example.org/start"}, "e": {"type": "uri", "value": "http://example.org/end"}, "p": {"type": "uri", "value": "http://example.org/path"}, "s": {"type": "uri", "value": "http://example.org/start"}}
+    ]
+  }
+}
+""" .

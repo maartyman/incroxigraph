@@ -1,27 +1,52 @@
 use anyhow::{Context, Result, bail};
 use oxigraph::io::{LoadedDocument, RdfFormat, RdfParser};
-use oxigraph::model::{Dataset, Graph};
+use oxigraph::model::vocab::rdf;
+use oxigraph::model::{Dataset, Graph, NamedNode, Term};
 use oxttl::N3Parser;
 use oxttl::n3::N3Quad;
 use std::fs::File;
-use std::io::Read;
+use std::io::{Cursor, Read};
 use std::path::Path;
 
-pub fn read_file(url: &str) -> Result<impl Read + 'static> {
-    let path =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join(if url.starts_with("https://w3c.github.io/") {
-            url.replace("https://w3c.github.io/", "")
-        } else if url.starts_with("https://github.com/oxigraph/oxigraph/tests/") {
-            url.replace(
+pub fn read_file(url: &str) -> Result<Box<dyn Read>> {
+    let (document_url, fragment) = url
+        .split_once('#')
+        .map_or((url, None), |(document, fragment)| {
+            (document, Some(fragment))
+        });
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        if document_url.starts_with("https://w3c.github.io/") {
+            document_url.replace("https://w3c.github.io/", "")
+        } else if document_url.starts_with("https://github.com/oxigraph/oxigraph/tests/") {
+            document_url.replace(
                 "https://github.com/oxigraph/oxigraph/tests/",
                 "oxigraph-tests/",
             )
-        } else if url.starts_with("http://drobilla.net/sw/serd/test/") {
-            url.replace("http://drobilla.net/sw/serd/test/", "serd-tests/")
+        } else if document_url.starts_with("http://drobilla.net/sw/serd/test/") {
+            document_url.replace("http://drobilla.net/sw/serd/test/", "serd-tests/")
         } else {
             bail!("Not supported url for file: {url}")
-        });
-    File::open(&path).with_context(|| format!("Failed to read {}", path.display()))
+        },
+    );
+    let file = File::open(&path).with_context(|| format!("Failed to read {}", path.display()))?;
+    if fragment.is_some() {
+        // A Turtle bundle stores each virtual file as an rdf:value literal. The
+        // fragment retains its extension so the regular format detection works.
+        let subject = NamedNode::new(url.to_owned())?;
+        for quad in RdfParser::from_format(RdfFormat::Turtle)
+            .with_base_iri(document_url)?
+            .for_reader(file)
+        {
+            let quad = quad?;
+            if quad.subject == subject && quad.predicate == rdf::VALUE {
+                if let Term::Literal(value) = quad.object {
+                    return Ok(Box::new(Cursor::new(value.value().as_bytes().to_vec())));
+                }
+            }
+        }
+        bail!("No bundled file found for {url}");
+    }
+    Ok(Box::new(file))
 }
 
 pub fn read_file_to_string(url: &str) -> Result<String> {

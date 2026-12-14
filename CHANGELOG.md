@@ -9,6 +9,9 @@
 - SPARQL: the in-memory store gives the query optimizer the size of its shortest index list for a pattern, when this list has at most 64 quads.
 - RocksDB: `Store::update_statistics()` refreshes persisted statistics for SPARQL join ordering. `Store::optimize()` and `oxigraph optimize` also refresh them.
 
+- `spareval`: incremental FILTER, OPTIONAL, MINUS, UNION and GROUP BY with COUNT, SUM, AVG, MIN, MAX, SAMPLE and GROUP_CONCAT, including DISTINCT aggregate arguments and GROUP_CONCAT separators.
+- `sparopt`: `GraphPattern::join_order_variables`, exposing the join / variable-elimination order chosen by `Optimizer::optimize_graph_pattern` for consumption by external execution engines (e.g. worst-case-optimal join executors).
+
 ### Changed
 - `sparopt`: connected groups of at least three operands with usable dataset estimates compare complete join orders: dynamic programming up to 10 operands, greedy searches from each operand up to 20, and a single greedy search for larger groups.
 - `sparopt`: estimate filtered row counts from default selectivities for comparisons, string functions and boolean conditions, with or without dataset statistics. Filtering retains the estimated cost of evaluating its input.
@@ -20,6 +23,7 @@
 - `oxrdf`: Removed the model's `*Ref` types. Pass Rust references such as `&Quad` to dataset and graph lookups. `sparopt::Statistics` and `sparesults::QuerySolution` lookups also use ordinary references.
 
 ### Fixed
+- `spareval`: incremental SUM and AVG retain input terms and their frequencies and recompute changed groups with the ordinary numeric promotion rules, so deleting a floating-point or non-numeric value can restore the remaining group's value and datatype.
 - Rust: RDFC-1.0 counts repeated blank node relationships across distinct quads. Canonical labels and digests can change for affected datasets.
 - JSON-LD: preserve absolute IRIs when a configured prefix has the same name as their scheme.
 - RDF/XML: the serializer no longer writes a typed node when the type IRI can only be split inside its local name, like `http://example.org/1Class`, unless that namespace has a declared prefix. It writes `rdf:type` as a property instead of inventing the `http://example.org/1` namespace.

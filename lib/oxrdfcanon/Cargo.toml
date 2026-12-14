@@ -1,15 +1,18 @@
 [package]
-name = "oxrdfcanon"
-version = "0.1.0-dev"
+name = "incroxigraph-oxrdfcanon"
+version = "0.0.2"
 authors.workspace = true
 license.workspace = true
 readme = "README.md"
 keywords = ["RDF", "canonicalization"]
-repository = "https://github.com/oxigraph/oxigraph/tree/main/lib/oxrdfcanon"
+repository = "https://github.com/maartyman/incroxigraph"
 description = "Canonicalization of RDF datasets and graphs"
 documentation = "https://docs.rs/oxrdfcanon"
 edition.workspace = true
 rust-version.workspace = true
+
+[lib]
+name = "oxrdfcanon"
 
 [features]
 default = []

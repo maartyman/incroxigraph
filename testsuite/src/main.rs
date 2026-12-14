@@ -3,6 +3,7 @@
 use anyhow::Result;
 use clap::Parser;
 use oxigraph_testsuite::evaluator::TestEvaluator;
+use oxigraph_testsuite::incremental_evaluator::register_incremental_tests;
 use oxigraph_testsuite::manifest::TestManifest;
 use oxigraph_testsuite::parser_evaluator::register_parser_tests;
 use oxigraph_testsuite::report::build_report;
@@ -21,6 +22,7 @@ fn main() -> Result<()> {
     let mut evaluator = TestEvaluator::default();
     register_parser_tests(&mut evaluator);
     register_sparql_tests(&mut evaluator);
+    register_incremental_tests(&mut evaluator);
     let manifest = TestManifest::new(matches.manifest);
     let results = evaluator.evaluate(manifest)?;
     print!("{}", build_report(results));

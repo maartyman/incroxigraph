@@ -1,6 +1,9 @@
 //! Runtime regression guard for the OPTIONAL-on-FK quadratic-scaling bug
 //! fixed in 5c7feb9a / 54826e5c.
 //!
+//! Requires `spareval/sep-0006`, which enables the LATERAL rewrite checked here.
+//! Run with `cargo test -p incroxigraph --test optimizer_regression --features spareval/sep-0006`.
+//!
 //! Builds a small store with N persons and M orders per person, then runs the
 //! exact query shape that triggered the bug with execution statistics enabled.
 //! Checks the OPTIONAL's join algorithm and the number of rows produced by
@@ -11,10 +14,10 @@
 #![cfg(test)]
 #![expect(clippy::panic, clippy::panic_in_result_fn)]
 
-use oxigraph::model::vocab::rdf;
-use oxigraph::model::{GraphName, Literal, NamedNode, Quad};
-use oxigraph::sparql::{QueryResults, SparqlEvaluator};
-use oxigraph::store::Store;
+use incroxigraph::model::vocab::rdf;
+use incroxigraph::model::{GraphName, Literal, NamedNode, Quad};
+use incroxigraph::sparql::{QueryResults, SparqlEvaluator};
+use incroxigraph::store::Store;
 use serde_json::Value;
 
 const N_PERSONS: usize = 20;

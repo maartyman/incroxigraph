@@ -20,7 +20,7 @@ members = [
   "python",
   "testsuite",
 ]
-resolver = "2"
+resolver = "3"
 
 [workspace.package]
 version = "0.6.0-dev"
@@ -31,7 +31,7 @@ rust-version = "1.87"
 
 [workspace.dependencies]
 anyhow = "1.0.72"
-arbitrary = "1.3"
+arbitrary = "1.4.1"
 assert_cmd = "2.0"
 assert_fs = "1.0"
 bindgen = ">=0.71,<0.74"
@@ -46,17 +46,18 @@ console_error_panic_hook = "0.1.7"
 csv = "1.3"
 dissimilar = "1"
 dashmap = ">=5.4, <7.0"
-flate2 = "1.0"
+flate2 = "1.1"
 geo = ">=0.31,<0.35"
 geojson = ">=0.24,<2"
 getrandom = "0.4"
+hashbrown = { version = "0.16", default-features = false, features = ["raw-entry"] }
 hex = "0.4"
 js-sys = "0.3.98"
 json-event-parser = "0.3.0"
-libc = "0.2.155"
-logos = "0.16"
+libc = "0.2.186"
+logos = "0.16.2"
 md-5 = ">=0.10,<0.12"
-memchr = "2.6"
+memchr = "2.7"
 oxhttp = "0.3"
 oxilangtag = "0.1"
 oxiri = "0.3.1"
@@ -71,7 +72,7 @@ rayon-core = "1.13.0"
 regex = "1.7"
 rustc-hash = "2.1"
 ryu-js = "1"
-serde = "1.0.217"
+serde = "1.0.220"
 serde_json = "1.0.120"
 sha1 = ">=0.10,<0.12"
 sha2 = ">=0.10,<0.12"
@@ -80,26 +81,26 @@ tempfile = "3.1"
 thiserror = ">=1.0.50, <3.0"
 time = "0.3"
 tokio = "1.29"
-url = "2.4"
+url = "2.5.9"
 wasm-bindgen = "0.2.121"
 wasm-bindgen-futures = "0.4.71"
 wkt = "0.15"
 
 # Internal dependencies
-oxigraph = { version = "=0.6.0-dev", path = "lib/oxigraph", default-features = false }
-oxjsonld = { version = "=0.3.0-dev", path = "lib/oxjsonld" }
-oxrdf = { version = "=0.4.0-dev", path = "lib/oxrdf" }
-oxrdfcanon = { version = "=0.1.0-dev", path = "lib/oxrdfcanon" }
-oxrdfio = { version = "=0.3.0-dev", path = "lib/oxrdfio" }
-oxrdfxml = { version = "=0.3.0-dev", path = "lib/oxrdfxml" }
-oxrocksdb-sys = { version = "=0.6.0-dev", path = "./oxrocksdb-sys" }
-oxsdatatypes = { version = "=0.3.0-dev", path = "lib/oxsdatatypes" }
-oxttl = { version = "=0.3.0-dev", path = "lib/oxttl" }
-spargebra = { version = "=0.5.0-dev", path = "lib/spargebra" }
-spargeo = { version = "=0.6.0-dev", path = "lib/spargeo" }
-sparesults = { version = "=0.4.0-dev", path = "lib/sparesults" }
-sparopt = { version = "=0.4.0-dev", path = "lib/sparopt" }
-spareval = { version = "=0.3.0-dev", path = "lib/spareval" }
+oxigraph = { package = "incroxigraph", version = "=0.0.2", path = "lib/oxigraph", default-features = false }
+oxjsonld = { package = "incroxigraph-oxjsonld", version = "=0.0.2", path = "lib/oxjsonld" }
+oxrdf = { package = "incroxigraph-oxrdf", version = "=0.0.2", path = "lib/oxrdf" }
+oxrdfio = { package = "incroxigraph-oxrdfio", version = "=0.0.2", path = "lib/oxrdfio" }
+oxrdfxml = { package = "incroxigraph-oxrdfxml", version = "=0.0.2", path = "lib/oxrdfxml" }
+oxrocksdb-sys = { package = "incroxigraph-oxrocksdb-sys", version = "=0.0.2", path = "./oxrocksdb-sys" }
+oxsdatatypes = { package = "incroxigraph-oxsdatatypes", version = "=0.0.2", path = "lib/oxsdatatypes" }
+oxttl = { package = "incroxigraph-oxttl", version = "=0.0.2", path = "lib/oxttl" }
+spargebra = { package = "incroxigraph-spargebra", version = "=0.0.2", path = "lib/spargebra" }
+spargeo = { package = "incroxigraph-spargeo", version = "=0.0.2", path = "lib/spargeo" }
+sparesults = { package = "incroxigraph-sparesults", version = "=0.0.2", path = "lib/sparesults" }
+sparopt = { package = "incroxigraph-sparopt", version = "=0.0.2", path = "lib/sparopt" }
+spareval = { package = "incroxigraph-spareval", version = "=0.0.2", path = "lib/spareval" }
+oxrdfcanon = { package = "incroxigraph-oxrdfcanon", version = "=0.0.2", path = "lib/oxrdfcanon" }
 
 [workspace.lints.rust]
 absolute_paths_not_starting_with_crate = "warn"
@@ -330,5 +331,5 @@ lto = true
 codegen-units = 1
 panic = "abort"
 
-[profile.release.package.oxigraph-js]
+[profile.release.package.incroxigraph-js]
 opt-level = "z"

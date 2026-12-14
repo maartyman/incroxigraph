@@ -1,0 +1,615 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# Dataset and queries from Tesserakt a9578870f615f99c9950d910275b04ecf6e6efde.
+# Quads retain the original Kotlin store iteration order.
+
+<#data.nq> rdf:value """<http://example/alice> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://xmlns.com/foaf/0.1/Person> .
+<http://example/alice> <http://xmlns.com/foaf/0.1/name> <http://example/name> .
+<http://example/name> <http://example/firstName> "Alice"^^<http://www.w3.org/2001/XMLSchema#string> .
+<http://example/name> <http://example/lastName> "LastName"^^<http://www.w3.org/2001/XMLSchema#string> .
+<http://example/bob> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://xmlns.com/foaf/0.1/Person> .
+""" .
+
+
+<#filtered_01.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L774
+BASE <http://example.org/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    FILTER NOT EXISTS { ?person foaf:name ?name }
+}
+""" .
+
+<#filtered_01.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+      {"person": {"type": "uri", "value": "http://example/bob"}}
+    ]
+  }
+}
+""" .
+
+<#filtered_02.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L786
+BASE <http://example.org/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person ?p ?o
+WHERE
+{
+    ?person rdf:type foaf:Person .
+    ?name ?p ?o .
+    OPTIONAL {
+        ?person foaf:name ?name .
+    }
+}
+""" .
+
+<#filtered_02.srj> rdf:value """{
+  "head": {"vars": ["o", "p", "person"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "literal", "value": "Alice"}, "p": {"type": "uri", "value": "http://example/firstName"}, "person": {"type": "uri", "value": "http://example/alice"}},
+      {"o": {"type": "literal", "value": "Alice"}, "p": {"type": "uri", "value": "http://example/firstName"}, "person": {"type": "uri", "value": "http://example/bob"}},
+      {"o": {"type": "literal", "value": "LastName"}, "p": {"type": "uri", "value": "http://example/lastName"}, "person": {"type": "uri", "value": "http://example/alice"}},
+      {"o": {"type": "literal", "value": "LastName"}, "p": {"type": "uri", "value": "http://example/lastName"}, "person": {"type": "uri", "value": "http://example/bob"}},
+      {"o": {"type": "uri", "value": "http://example/name"}, "p": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/name"}, "person": {"type": "uri", "value": "http://example/alice"}},
+      {"o": {"type": "uri", "value": "http://example/name"}, "p": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/name"}, "person": {"type": "uri", "value": "http://example/bob"}},
+      {"o": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/Person"}, "p": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"}, "person": {"type": "uri", "value": "http://example/alice"}},
+      {"o": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/Person"}, "p": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"}, "person": {"type": "uri", "value": "http://example/alice"}},
+      {"o": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/Person"}, "p": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"}, "person": {"type": "uri", "value": "http://example/bob"}},
+      {"o": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/Person"}, "p": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"}, "person": {"type": "uri", "value": "http://example/bob"}}
+    ]
+  }
+}
+""" .
+
+<#filtered_03.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L801
+BASE <http://example.org/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person ?p ?o
+WHERE
+{
+    ?person rdf:type foaf:Person .
+    OPTIONAL {
+        ?person foaf:name ?name .
+    }
+    ?name ?p ?o .
+}
+""" .
+
+<#filtered_03.srj> rdf:value """{
+  "head": {"vars": ["o", "p", "person"]},
+  "results": {
+    "bindings": [
+      {"o": {"type": "literal", "value": "Alice"}, "p": {"type": "uri", "value": "http://example/firstName"}, "person": {"type": "uri", "value": "http://example/alice"}},
+      {"o": {"type": "literal", "value": "Alice"}, "p": {"type": "uri", "value": "http://example/firstName"}, "person": {"type": "uri", "value": "http://example/bob"}},
+      {"o": {"type": "literal", "value": "LastName"}, "p": {"type": "uri", "value": "http://example/lastName"}, "person": {"type": "uri", "value": "http://example/alice"}},
+      {"o": {"type": "literal", "value": "LastName"}, "p": {"type": "uri", "value": "http://example/lastName"}, "person": {"type": "uri", "value": "http://example/bob"}},
+      {"o": {"type": "uri", "value": "http://example/name"}, "p": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/name"}, "person": {"type": "uri", "value": "http://example/bob"}},
+      {"o": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/Person"}, "p": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"}, "person": {"type": "uri", "value": "http://example/bob"}},
+      {"o": {"type": "uri", "value": "http://xmlns.com/foaf/0.1/Person"}, "p": {"type": "uri", "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"}, "person": {"type": "uri", "value": "http://example/bob"}}
+    ]
+  }
+}
+""" .
+
+<#filtered_04.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L816
+BASE <http://example.org/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    FILTER NOT EXISTS { ?a ?b ?c }
+}
+""" .
+
+<#filtered_04.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#filtered_05.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L828
+BASE <http://example.org/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    FILTER NOT EXISTS { ?a ?b foaf:Person }
+}
+""" .
+
+<#filtered_05.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#filtered_06.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L840
+BASE <http://example.org/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    FILTER NOT EXISTS { ?a foaf:name ?b }
+}
+""" .
+
+<#filtered_06.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#filtered_07.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L852
+BASE <http://example.org/>
+PREFIX :        <http://example/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    OPTIONAL {
+        ?person foaf:name ?name .
+    }
+    FILTER NOT EXISTS { ?name :firstName "Alice" }
+}
+""" .
+
+<#filtered_07.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#filtered_08.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L867
+BASE <http://example.org/>
+PREFIX :        <http://example/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    OPTIONAL {
+        ?person foaf:name ?name .
+    }
+    FILTER EXISTS { ?name :firstName "Alice" }
+}
+""" .
+
+<#filtered_08.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+      {"person": {"type": "uri", "value": "http://example/alice"}},
+      {"person": {"type": "uri", "value": "http://example/bob"}}
+    ]
+  }
+}
+""" .
+
+<#filtered_09.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L883
+BASE <http://example.org/>
+PREFIX :        <http://example/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    FILTER NOT EXISTS {
+        ?person foaf:name ?name
+        FILTER NOT EXISTS {
+            ?name :firstName ?value
+        }
+    }
+}
+""" .
+
+<#filtered_09.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+      {"person": {"type": "uri", "value": "http://example/alice"}},
+      {"person": {"type": "uri", "value": "http://example/bob"}}
+    ]
+  }
+}
+""" .
+
+<#filtered_10.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L901
+BASE <http://example.org/>
+PREFIX :        <http://example/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    FILTER NOT EXISTS {
+        ?a foaf:name ?name
+        FILTER NOT EXISTS {
+            ?name :firstName ?value
+        }
+    }
+}
+""" .
+
+<#filtered_10.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+      {"person": {"type": "uri", "value": "http://example/alice"}},
+      {"person": {"type": "uri", "value": "http://example/bob"}}
+    ]
+  }
+}
+""" .
+
+<#filtered_11.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L919
+BASE <http://example.org/>
+PREFIX :        <http://example/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    {
+        FILTER NOT EXISTS {
+            ?person foaf:name ?name
+        }
+    }
+    UNION {
+        ?person foaf:name ?name
+        FILTER NOT EXISTS {
+            ?name :firstName ?firstName
+        }
+        FILTER NOT EXISTS {
+            ?name :lastName ?lastName
+        }
+    }
+}
+""" .
+
+<#filtered_11.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#filtered_12.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L945
+BASE <http://example.org/>
+PREFIX :        <http://example/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    {
+        FILTER NOT EXISTS {
+            ?person foaf:name ?name
+        }
+    }
+    UNION {
+        ?person foaf:name ?name
+        OPTIONAL {
+            ?name ?p ?o
+        }
+        FILTER NOT EXISTS {
+            ?name :firstName ?firstName
+        }
+        FILTER NOT EXISTS {
+            ?name :lastName ?lastName
+        }
+    }
+}
+""" .
+
+<#filtered_12.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#filtered_13.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L974
+BASE <http://example.org/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    FILTER EXISTS { ?person foaf:name ?name }
+}
+""" .
+
+<#filtered_13.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+      {"person": {"type": "uri", "value": "http://example/alice"}}
+    ]
+  }
+}
+""" .
+
+<#filtered_14.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L986
+BASE <http://example.org/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    FILTER EXISTS { ?a ?b ?c }
+}
+""" .
+
+<#filtered_14.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+      {"person": {"type": "uri", "value": "http://example/alice"}},
+      {"person": {"type": "uri", "value": "http://example/bob"}}
+    ]
+  }
+}
+""" .
+
+<#filtered_15.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L998
+BASE <http://example.org/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    FILTER EXISTS { ?a ?b foaf:Person }
+}
+""" .
+
+<#filtered_15.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+      {"person": {"type": "uri", "value": "http://example/alice"}},
+      {"person": {"type": "uri", "value": "http://example/bob"}}
+    ]
+  }
+}
+""" .
+
+<#filtered_16.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1010
+BASE <http://example.org/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    FILTER EXISTS { ?a foaf:name ?b }
+}
+""" .
+
+<#filtered_16.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+      {"person": {"type": "uri", "value": "http://example/alice"}},
+      {"person": {"type": "uri", "value": "http://example/bob"}}
+    ]
+  }
+}
+""" .
+
+<#filtered_17.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1022
+BASE <http://example.org/>
+PREFIX :        <http://example/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    FILTER EXISTS {
+        ?person foaf:name ?name
+        FILTER EXISTS {
+            ?name :firstName ?value
+        }
+    }
+}
+""" .
+
+<#filtered_17.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+      {"person": {"type": "uri", "value": "http://example/alice"}}
+    ]
+  }
+}
+""" .
+
+<#filtered_18.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1040
+BASE <http://example.org/>
+PREFIX :        <http://example/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    FILTER EXISTS {
+        ?a foaf:name ?name
+        FILTER EXISTS {
+            ?name :firstName ?value
+        }
+    }
+}
+""" .
+
+<#filtered_18.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+      {"person": {"type": "uri", "value": "http://example/alice"}},
+      {"person": {"type": "uri", "value": "http://example/bob"}}
+    ]
+  }
+}
+""" .
+
+<#filtered_19.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1058
+BASE <http://example.org/>
+PREFIX :        <http://example/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    {
+        FILTER NOT EXISTS {
+            ?person foaf:name ?name
+        }
+    }
+    UNION {
+        ?person foaf:name ?name
+        FILTER EXISTS {
+            ?name :firstName ?firstName
+        }
+        FILTER EXISTS {
+            ?name :lastName ?lastName
+        }
+    }
+}
+""" .
+
+<#filtered_19.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+      {"person": {"type": "uri", "value": "http://example/alice"}}
+    ]
+  }
+}
+""" .
+
+<#filtered_20.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1084
+BASE <http://example.org/>
+PREFIX :        <http://example/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    ?person rdf:type  foaf:Person .
+    ?person foaf:name ?name
+    FILTER EXISTS {
+        ?name :firstName ?firstName
+    }
+    FILTER NOT EXISTS {
+        ?name :lastName ?lastName
+    }
+}
+""" .
+
+<#filtered_20.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
+
+<#filtered_21.rq> rdf:value """# https://github.com/TomWindels/tesserakt/blob/a9578870f615f99c9950d910275b04ecf6e6efde/sparql/validator/src/commonMain/kotlin/sparql/tests/Tests.kt#L1103
+BASE <http://example.org/>
+PREFIX :        <http://example/>
+PREFIX  rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX  foaf:   <http://xmlns.com/foaf/0.1/>
+
+SELECT ?person
+WHERE
+{
+    OPTIONAL {
+        ?person rdf:type  foaf:Person .
+    }
+    ?person foaf:name ?name
+    FILTER EXISTS {
+        ?name :firstName ?firstName
+    }
+    FILTER NOT EXISTS {
+        ?name :lastName ?lastName
+    }
+}
+""" .
+
+<#filtered_21.srj> rdf:value """{
+  "head": {"vars": ["person"]},
+  "results": {
+    "bindings": [
+
+    ]
+  }
+}
+""" .
