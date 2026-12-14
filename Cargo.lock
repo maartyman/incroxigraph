@@ -1303,7 +1303,7 @@ dependencies = [
 
 [[package]]
 name = "incroxigraph"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "bzip2",
  "codspeed-criterion-compat",
@@ -1329,14 +1329,14 @@ dependencies = [
  "siphasher",
  "tar",
  "tempfile",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
  "url",
  "zip",
 ]
 
 [[package]]
 name = "incroxigraph-js"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "console_error_panic_hook",
  "incroxigraph",
@@ -1349,20 +1349,20 @@ dependencies = [
 
 [[package]]
 name = "incroxigraph-oxjsonld"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "incroxigraph-oxrdf",
  "json-event-parser",
  "oxiri",
  "oxstr",
  "ryu-js",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
  "tokio",
 ]
 
 [[package]]
 name = "incroxigraph-oxrdf"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "incroxigraph-oxsdatatypes",
  "oxilangtag",
@@ -1371,7 +1371,7 @@ dependencies = [
  "rand",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
 ]
 
 [[package]]
@@ -1387,33 +1387,33 @@ dependencies = [
 
 [[package]]
 name = "incroxigraph-oxrdfio"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "incroxigraph-oxjsonld",
  "incroxigraph-oxrdf",
  "incroxigraph-oxrdfxml",
  "incroxigraph-oxttl",
  "tempfile",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
  "tokio",
 ]
 
 [[package]]
 name = "incroxigraph-oxrdfxml"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "incroxigraph-oxrdf",
  "oxilangtag",
  "oxiri",
  "oxstr",
  "quick-xml",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
  "tokio",
 ]
 
 [[package]]
 name = "incroxigraph-oxrocksdb-sys"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "bindgen",
  "cc",
@@ -1422,15 +1422,15 @@ dependencies = [
 
 [[package]]
 name = "incroxigraph-oxsdatatypes"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "js-sys",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
 ]
 
 [[package]]
 name = "incroxigraph-oxttl"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "incroxigraph-oxrdf",
  "memchr",
@@ -1439,26 +1439,26 @@ dependencies = [
  "oxstr",
  "rayon",
  "tempfile",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
  "tokio",
 ]
 
 [[package]]
 name = "incroxigraph-sparesults"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "incroxigraph-oxrdf",
  "json-event-parser",
  "memchr",
  "oxstr",
  "quick-xml",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
  "tokio",
 ]
 
 [[package]]
 name = "incroxigraph-spareval"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "hashbrown 0.16.1",
  "hex",
@@ -1477,24 +1477,24 @@ dependencies = [
  "rustc-hash",
  "sha1",
  "sha2",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
 ]
 
 [[package]]
 name = "incroxigraph-spargebra"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "chumsky",
  "incroxigraph-oxrdf",
  "logos",
  "oxiri",
  "oxstr",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
 ]
 
 [[package]]
 name = "incroxigraph-spargeo"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "geo",
  "geojson",
@@ -1505,7 +1505,7 @@ dependencies = [
 
 [[package]]
 name = "incroxigraph-sparopt"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "incroxigraph-oxrdf",
  "incroxigraph-spargebra",
@@ -2119,7 +2119,7 @@ dependencies = [
 
 [[package]]
 name = "pyincroxigraph"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "incroxigraph",
  "incroxigraph-oxrdfcanon",
