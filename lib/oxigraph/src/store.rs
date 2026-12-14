@@ -256,8 +256,8 @@ impl Store {
     ///
     /// Usage example:
     /// ```
-    /// use oxigraph::model::*;
-    /// use oxigraph::store::Store;
+    /// use incroxigraph::model::*;
+    /// use incroxigraph::store::Store;
     ///
     /// let store = Store::new()?;
     /// let ex = NamedNode::new("http://example.com")?;

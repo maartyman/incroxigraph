@@ -1487,8 +1487,6 @@ dependencies = [
  "chumsky",
  "incroxigraph-oxrdf",
  "logos",
- "logos-codegen",
- "logos-derive",
  "oxiri",
  "oxstr",
  "thiserror 2.0.21",
