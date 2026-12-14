@@ -1,0 +1,34 @@
+[package]
+name = "incroxigraph-oxrdfcanon"
+version = "0.0.2"
+authors.workspace = true
+license.workspace = true
+readme = "README.md"
+keywords = ["RDF", "canonicalization"]
+repository = "https://github.com/maartyman/incroxigraph"
+description = "Canonicalization of RDF datasets and graphs"
+documentation = "https://docs.rs/oxrdfcanon"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "oxrdfcanon"
+
+[features]
+default = []
+rdf-12 = ["oxrdf/rdf-12"]
+rdfc-10 = ["dep:hex", "dep:sha2"]
+
+[dependencies]
+thiserror.workspace = true
+hex = { workspace = true, optional = true }
+oxrdf.workspace = true
+oxstr.workspace = true
+sha2 = { workspace = true, optional = true }
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

@@ -1,11 +1,31 @@
 # [Unreleased]
 
 ### Added
+- `sparopt`: the `Statistics` trait and `Optimizer::optimize_query_expression_with`. The join reordering then estimates the size of each quad pattern from the number of matching quads, and of distinct subjects and objects of its predicate, in the queried graph. Without statistics, the estimates don't change.
+- `oxigraph`: `Store::count_quads_for_pattern`, `Snapshot::count_quads_for_pattern` and `Transaction::count_quads_for_pattern`, returning how many quads match a pattern without building the `Quad`s.
+- Python: the `Store.count_quads_for_pattern` method, counting the quads matching a pattern without building the `Quad` objects.
+- `sparopt`: `Statistics::distinct_predicate_count` and `Statistics::named_graph_count`. A predicate or a graph name bound by the left side of a for-loop join divides the number of matching quads by them.
+- `spareval`: optional `QueryableDataset` methods that give statistics to the query optimizer: `quad_count`, `distinct_subject_count`, `distinct_object_count`, `distinct_predicate_count` and `named_graph_count`. The evaluator restricts them to the query dataset (`FROM`, `FROM NAMED`).
+- SPARQL: the in-memory store gives the query optimizer the size of its shortest index list for a pattern, when this list has at most 64 quads.
+- RocksDB: `Store::update_statistics()` refreshes persisted statistics for SPARQL join ordering. `Store::optimize()` and `oxigraph optimize` also refresh them.
+
 - `spareval`: incremental FILTER, OPTIONAL, MINUS, UNION and GROUP BY with COUNT, SUM, AVG, MIN, MAX, SAMPLE and GROUP_CONCAT, including DISTINCT aggregate arguments and GROUP_CONCAT separators.
 - `sparopt`: `GraphPattern::join_order_variables`, exposing the join / variable-elimination order chosen by `Optimizer::optimize_graph_pattern` for consumption by external execution engines (e.g. worst-case-optimal join executors).
 
+### Changed
+- `sparopt`: connected groups of at least three operands with usable dataset estimates compare complete join orders: dynamic programming up to 10 operands, greedy searches from each operand up to 20, and a single greedy search for larger groups.
+- `sparopt`: estimate filtered row counts from default selectivities for comparisons, string functions and boolean conditions, with or without dataset statistics. Filtering retains the estimated cost of evaluating its input.
+- `sparopt`: inner hash joins now build the hash table from the input estimated to have fewer rows.
+- SPARQL: when input sizes and bound lookups have usable estimates, the optimizer compares the estimated work of a hash join with repeated index lookups when planning joins and `OPTIONAL` patterns. It keeps the existing join heuristics when statistics or operator selectivity estimates are missing.
+- Rust: `TextPosition::column` in `oxttl`, `oxrdfio`, `spargebra`, and `sparesults` counts UTF-8 bytes from the start of the line. This replaces code-point columns in the previous parsers.
+- Rust: Serializer builders now validate prefix mappings in `with_prefix`. The format-specific methods return `TurtlePrefixError` for Turtle and TriG, `RdfXmlPrefixError` for RDF/XML, and `JsonLdPrefixError` for JSON-LD. `RdfSerializer::with_prefix` now applies JSON-LD prefix mappings and maps format-specific errors to `RdfPrefixError`.
+- Rust: RDF canonicalization moved to `oxrdfcanon`. Use `RdfCanonicalizer` to canonicalize quads or triples and to compute blank node mappings.
+- `oxrdf`: Removed the model's `*Ref` types. Pass Rust references such as `&Quad` to dataset and graph lookups. `sparopt::Statistics` and `sparesults::QuerySolution` lookups also use ordinary references.
+
 ### Fixed
 - `spareval`: incremental SUM and AVG retain input terms and their frequencies and recompute changed groups with the ordinary numeric promotion rules, so deleting a floating-point or non-numeric value can restore the remaining group's value and datatype.
+- Rust: RDFC-1.0 counts repeated blank node relationships across distinct quads. Canonical labels and digests can change for affected datasets.
+- JSON-LD: preserve absolute IRIs when a configured prefix has the same name as their scheme.
 - RDF/XML: the serializer no longer writes a typed node when the type IRI can only be split inside its local name, like `http://example.org/1Class`, unless that namespace has a declared prefix. It writes `rdf:type` as a property instead of inventing the `http://example.org/1` namespace.
 - Turtle, TriG, N-Triples, N-Quads, RDF/XML and SPARQL JSON and XML results: a triple term nested more than 128 deep is now a syntax error, the same limit as `Term::from_str`. Very deeply nested terms overflowed the stack when they were cloned, dropped or printed. A SPARQL XML results `<triple>` must have exactly one subject, predicate and object.
 - `oxrdf`: `Term::from_str`, `Triple::from_str` and `Quad::from_str` fail past 128 nested triple terms. `Term::from_str` counted each triple term twice and failed at 64, and `Triple::from_str` and `Quad::from_str` had no limit and overflowed the stack.
@@ -16,6 +36,7 @@
 - `sparopt`: the type inference of sub-queries no longer drops the input bindings, which made the joins after a `LATERAL` sub-query lose their keys.
 - `sparopt`: OPTIONAL patterns nested in other OPTIONAL patterns can be evaluated with for-loop left joins.
 - `sparopt`: when a join becomes a for-loop join, its right side is ordered knowing the variables bound by its left side, as for `LATERAL` and `OPTIONAL`. A `UNION` or a group with a `FILTER` joined with another pattern no longer scans the same pattern again for each row of the left side (#1951).
+- SPARQL XML results: a list of solutions ending before the `</results>` and `</sparql>` closing tags, or followed by text after `</sparql>`, is now a syntax error. The parser returned the solutions read so far as if the document were complete.
 
 
 # [0.5.7] - 2026-04-19

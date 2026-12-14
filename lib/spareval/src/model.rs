@@ -82,7 +82,7 @@ pub struct QuerySolutionIter<'a, T = QuerySolution> {
 }
 
 impl<'a, T> QuerySolutionIter<'a, T> {
-    /// Construct a new iterator of solutions from an ordered list of solution variables and an iterator of solutions
+    /// Constructs an iterator from its variables and solutions.
     pub fn new<I>(variables: Arc<[Variable]>, iter: I) -> Self
     where
         I: IntoIterator<Item = Result<T, QueryEvaluationError>>,
@@ -128,8 +128,12 @@ impl<'a> QuerySolutionIter<'a, QuerySolution> {
     {
         Self::new(
             Arc::clone(&variables),
-            iter.into_iter()
-                .map(move |values| Ok((Arc::clone(&variables), values?).into())),
+            iter.into_iter().map(move |values| {
+                Ok(QuerySolution::new_unchecked(
+                    Arc::clone(&variables),
+                    values?,
+                ))
+            }),
         )
     }
 }

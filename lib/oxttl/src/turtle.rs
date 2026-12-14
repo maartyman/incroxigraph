@@ -10,7 +10,9 @@ use crate::toolkit::{
 };
 #[cfg(feature = "async-tokio")]
 use crate::trig::TokioAsyncWriterTriGSerializer;
-use crate::trig::{LowLevelTriGSerializer, TriGSerializer, WriterTriGSerializer};
+use crate::trig::{
+    LowLevelTriGSerializer, TriGSerializer, TurtlePrefixError, WriterTriGSerializer,
+};
 use crate::{DEFAULT_MAX_BUFFER_SIZE, MIN_PARALLEL_CHUNK_SIZE};
 use oxiri::{Iri, IriParseError};
 use oxrdf::Triple;
@@ -832,12 +834,15 @@ impl TurtleSerializer {
         Self::default()
     }
 
+    /// Adds a prefix to the serialization. Use an empty name for the default prefix.
+    ///
+    /// Returns an error if the name is invalid or the namespace is not an absolute IRI.
     #[inline]
     pub fn with_prefix(
         mut self,
         prefix_name: &str,
         prefix_iri: &str,
-    ) -> Result<Self, IriParseError> {
+    ) -> Result<Self, TurtlePrefixError> {
         self.inner = self.inner.with_prefix(prefix_name, prefix_iri)?;
         Ok(self)
     }
@@ -1114,12 +1119,12 @@ mod tests {
         serializer.serialize_triple(&Triple::new(
             NamedNode::new_unchecked("http://example.com/s"),
             NamedNode::new_unchecked("http://example.com/p"),
-            Literal::new_simple_literal("foo"),
+            Literal::from("foo"),
         ))?;
         serializer.serialize_triple(&Triple::new(
             NamedNode::new_unchecked("http://example.com/s"),
             NamedNode::new_unchecked("http://example.com/p2"),
-            Literal::new_language_tagged_literal_unchecked("foo", "en"),
+            Literal::new_language_tagged_unchecked("foo", "en"),
         ))?;
         serializer.serialize_triple(&Triple::new(
             BlankNode::new_unchecked("b"),

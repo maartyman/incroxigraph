@@ -11,6 +11,7 @@ mod eval;
 mod expression;
 mod model;
 mod service;
+mod statistics;
 mod update;
 
 #[cfg(feature = "sparql-12")]
@@ -37,6 +38,7 @@ use crate::expression::{
 pub use crate::model::{QueryResults, QuerySolution, QuerySolutionIter, QueryTripleIter};
 use crate::service::ServiceHandlerRegistry;
 pub use crate::service::{DefaultServiceHandler, ServiceHandler};
+use crate::statistics::QueryDatasetStatistics;
 pub use crate::update::{DeleteInsertIter, DeleteInsertQuad};
 use json_event_parser::{JsonEvent, WriterJsonSerializer};
 use oxiri::Iri;
@@ -50,6 +52,7 @@ use spargebra::update::DeleteInsertOperation;
 #[cfg(feature = "geosparql")]
 use spargeo::GEOSPARQL_EXTENSION_FUNCTIONS;
 use sparopt::Optimizer;
+pub use sparopt::Precision;
 use sparopt::algebra::QueryExpression;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -246,7 +249,7 @@ impl QueryEvaluator {
     ///     }
     ///
     ///     fn finish(&mut self) -> Option<Term> {
-    ///         Some(Literal::new_simple_literal(take(&mut self.value)).into())
+    ///         Some(Literal::from(take(&mut self.value)).into())
     ///     }
     /// }
     ///
@@ -268,7 +271,7 @@ impl QueryEvaluator {
     /// {
     ///     assert_eq!(
     ///         solutions.next().unwrap()?.get("r"),
-    ///         Some(&Literal::new_simple_literal("1 2 3").into())
+    ///         Some(&Literal::from("1 2 3").into())
     ///     );
     /// }
     /// # Result::<_, Box<dyn std::error::Error>>::Ok(())
@@ -480,7 +483,7 @@ impl QueryEvaluator {
     /// use oxrdf::{Dataset, GraphName, Literal, NamedNode, Quad};
     /// use spareval::{DeleteInsertQuad, QueryEvaluator};
     /// use spargebra::SparqlParser;
-    /// use spargebra::update::GraphUpdateOperation;
+    /// use spargebra::update::UpdateOperation;
     ///
     /// let ex = NamedNode::new("http://example.com")?;
     /// let dataset = Dataset::from_iter([Quad::new(
@@ -492,11 +495,11 @@ impl QueryEvaluator {
     /// let update = SparqlParser::new().parse_update(
     ///     "DELETE { ?s ?p ?o } INSERT { ?s ?p ?o2 } WHERE { ?s ?p ?o BIND(?o +1 AS ?o2) }",
     /// )?;
-    /// let GraphUpdateOperation::DeleteInsert(operation) = &update.operations[0] else {
+    /// let UpdateOperation::DeleteInsert(operation) = &update.operations[0] else {
     ///     unreachable!()
     /// };
     /// let results = QueryEvaluator::new()
-    ///     .prepare_delete_insert(&operation, None)
+    ///     .prepare_delete_insert(operation)
     ///     .execute(&dataset)?
     ///     .collect::<Result<Vec<_>, _>>()?;
     /// assert_eq!(
@@ -521,13 +524,11 @@ impl QueryEvaluator {
     pub fn prepare_delete_insert<'a>(
         &'a self,
         operation: &'a DeleteInsertOperation,
-        base_iri: Option<&'a Iri<OxString>>,
     ) -> PreparedDeleteInsertUpdate<'a> {
         let dataset = operation.using.clone().map(Into::into).unwrap_or_default();
         PreparedDeleteInsertUpdate {
             evaluator: self,
             operation,
-            base_iri,
             dataset,
         }
     }
@@ -762,7 +763,10 @@ impl PreparedQuery<'_> {
             Query::Select(query) => {
                 let mut pattern = QueryExpression::from(&query.expression);
                 if !self.evaluator.without_optimizations {
-                    pattern = Optimizer::optimize_query_expression(pattern);
+                    pattern = Optimizer::optimize_query_expression_with(
+                        pattern,
+                        &QueryDatasetStatistics::new(&dataset, &self.dataset),
+                    );
                 }
                 let planning_duration = start_planning.elapsed();
                 let (results, explanation) = match self.evaluator.simple_evaluator(
@@ -783,7 +787,10 @@ impl PreparedQuery<'_> {
             Query::Ask(query) => {
                 let mut pattern = QueryExpression::from(&query.expression);
                 if !self.evaluator.without_optimizations {
-                    pattern = Optimizer::optimize_query_expression(pattern);
+                    pattern = Optimizer::optimize_query_expression_with(
+                        pattern,
+                        &QueryDatasetStatistics::new(&dataset, &self.dataset),
+                    );
                 }
                 let planning_duration = start_planning.elapsed();
                 let (results, explanation) = match self.evaluator.simple_evaluator(
@@ -804,7 +811,10 @@ impl PreparedQuery<'_> {
             Query::Construct(query) => {
                 let mut pattern = QueryExpression::from(&query.expression);
                 if !self.evaluator.without_optimizations {
-                    pattern = Optimizer::optimize_query_expression(pattern);
+                    pattern = Optimizer::optimize_query_expression_with(
+                        pattern,
+                        &QueryDatasetStatistics::new(&dataset, &self.dataset),
+                    );
                 }
                 let planning_duration = start_planning.elapsed();
                 let (results, explanation) = match self.evaluator.simple_evaluator(
@@ -827,7 +837,10 @@ impl PreparedQuery<'_> {
             Query::Describe(query) => {
                 let mut pattern = QueryExpression::from(&query.pattern);
                 if !self.evaluator.without_optimizations {
-                    pattern = Optimizer::optimize_query_expression(pattern);
+                    pattern = Optimizer::optimize_query_expression_with(
+                        pattern,
+                        &QueryDatasetStatistics::new(&dataset, &self.dataset),
+                    );
                 }
                 let planning_duration = start_planning.elapsed();
                 let (results, explanation) = match self.evaluator.simple_evaluator(
@@ -1042,7 +1055,7 @@ fn unsupported_incremental_query<T>(
 /// use oxrdf::{Dataset, GraphName, Literal, NamedNode, Quad};
 /// use spareval::{DeleteInsertQuad, QueryEvaluator};
 /// use spargebra::SparqlParser;
-/// use spargebra::update::GraphUpdateOperation;
+/// use spargebra::update::UpdateOperation;
 ///
 /// let ex = NamedNode::new("http://example.com")?;
 /// let dataset = Dataset::from_iter([Quad::new(
@@ -1054,11 +1067,11 @@ fn unsupported_incremental_query<T>(
 /// let update = SparqlParser::new().parse_update(
 ///     "DELETE { ?s ?p ?o } INSERT { ?s ?p ?o2 } WHERE { ?s ?p ?o BIND(?o +1 AS ?o2) }",
 /// )?;
-/// let GraphUpdateOperation::DeleteInsert(operation) = &update.operations[0] else {
+/// let UpdateOperation::DeleteInsert(operation) = &update.operations[0] else {
 ///     unreachable!()
 /// };
 /// let results = QueryEvaluator::new()
-///     .prepare_delete_insert(&operation, None)
+///     .prepare_delete_insert(operation)
 ///     .execute(&dataset)?
 ///     .collect::<Result<Vec<_>, _>>()?;
 /// assert_eq!(
@@ -1085,7 +1098,6 @@ fn unsupported_incremental_query<T>(
 pub struct PreparedDeleteInsertUpdate<'a> {
     evaluator: &'a QueryEvaluator,
     operation: &'a DeleteInsertOperation,
-    base_iri: Option<&'a Iri<OxString>>,
     dataset: QueryDatasetSpecification,
 }
 
@@ -1108,11 +1120,19 @@ impl<'a> PreparedDeleteInsertUpdate<'a> {
     ) -> Result<DeleteInsertIter<'b, 'a>, QueryEvaluationError> {
         let mut pattern = QueryExpression::from(&*self.operation.pattern);
         if !self.evaluator.without_optimizations {
-            pattern = Optimizer::optimize_query_expression(pattern);
+            pattern = Optimizer::optimize_query_expression_with(
+                pattern,
+                &QueryDatasetStatistics::new(&dataset, &self.dataset),
+            );
         }
         let (solutions, _) = self
             .evaluator
-            .simple_evaluator(dataset, self.dataset, self.base_iri, false)?
+            .simple_evaluator(
+                dataset,
+                self.dataset,
+                self.operation.base_iri.as_ref(),
+                false,
+            )?
             .evaluate_select(&pattern, []);
         Ok(DeleteInsertIter::new(
             solutions?,
@@ -1605,7 +1625,7 @@ mod tests {
         );
 
         // dateTime literal has no EBV
-        let dt = Literal::new_typed_literal("2020-01-01T00:00:00Z", xsd::DATE_TIME);
+        let dt = Literal::new_typed_unchecked("2020-01-01T00:00:00Z", xsd::DATE_TIME);
         let expr = Expression::from(dt);
         assert_eq!(
             evaluator.evaluate_effective_boolean_value_expression(&expr, std::iter::empty()),
@@ -1616,8 +1636,8 @@ mod tests {
     #[test]
     fn evaluate_effective_boolean_value_expression_boolean_lexical_forms() {
         let evaluator = QueryEvaluator::new();
-        let one = Expression::from(Literal::new_typed_literal("1", xsd::BOOLEAN));
-        let zero = Expression::from(Literal::new_typed_literal("0", xsd::BOOLEAN));
+        let one = Expression::from(Literal::new_typed_unchecked("1", xsd::BOOLEAN));
+        let zero = Expression::from(Literal::new_typed_unchecked("0", xsd::BOOLEAN));
         assert_eq!(
             evaluator.evaluate_effective_boolean_value_expression(&one, std::iter::empty()),
             Some(true)
@@ -1706,6 +1726,44 @@ mod tests {
             .unwrap()
             .join()
             .unwrap();
+    }
+
+    #[test]
+    fn hash_join_builds_the_smaller_input() {
+        let dataset = Dataset::from_iter(["urn:p", "urn:q"].map(|predicate| {
+            Quad::new(
+                NamedNode::new_unchecked("urn:a"),
+                NamedNode::new_unchecked(predicate),
+                Literal::from(1),
+                GraphName::DefaultGraph,
+            )
+        }));
+        let query = SparqlParser::new()
+            .parse_query(
+                "SELECT * WHERE {
+                    VALUES ?x { <urn:a> <urn:a> }
+                    ?x ?p ?y
+                    { SELECT DISTINCT ?y WHERE { VALUES ?y { 1 2 3 } } }
+                }",
+            )
+            .unwrap();
+        let (results, explanation) = QueryEvaluator::new()
+            .compute_statistics()
+            .prepare(&query)
+            .explain(&dataset);
+        let QueryResults::Solutions(mut solutions) = results.unwrap() else {
+            unreachable!()
+        };
+        assert_eq!(
+            solutions.next().unwrap().unwrap().get("y"),
+            Some(&Literal::from(1).into())
+        );
+        // The first answer consumes the entire build input and only one probe row.
+        let join = &explanation.inner.children[0];
+        assert_eq!(join.label, "Join(HashBuildLeftProbeRight, keys = ?y)");
+        assert_eq!(join.children[0].exec_count.get(), 3);
+        assert_eq!(join.children[1].exec_count.get(), 1);
+        assert_eq!(solutions.collect::<Result<Vec<_>, _>>().unwrap().len(), 3);
     }
 
     #[test]

@@ -80,6 +80,7 @@ pub struct JsonLdContextProcessor {
 }
 
 /// Used to pass various options to the LoadDocumentCallback.
+#[non_exhaustive]
 pub struct JsonLdLoadDocumentOptions {
     /// One or more IRIs to use in the request as a profile parameter.
     pub request_profile: JsonLdProfileSet,
@@ -88,9 +89,20 @@ pub struct JsonLdLoadDocumentOptions {
 /// Returned information about a remote JSON-LD document or context.
 pub struct JsonLdRemoteDocument {
     /// The retrieved document
-    pub document: Vec<u8>,
+    document: Vec<u8>,
     /// The final URL of the loaded document. This is important to handle HTTP redirects properly
-    pub document_url: OxString,
+    document_url: String,
+}
+
+impl JsonLdRemoteDocument {
+    /// Builds a new document based on its content and its final URL.
+    #[inline]
+    pub fn new(document: impl Into<Vec<u8>>, document_url: impl Into<String>) -> Self {
+        Self {
+            document: document.into(),
+            document_url: document_url.into(),
+        }
+    }
 }
 
 impl JsonLdContextProcessor {
@@ -1287,18 +1299,14 @@ impl JsonLdContextProcessor {
                 )
             }
         }
-        if let Some(term_definition) = active_context.term_definitions.get(&value) {
-            if let Some(iri_mapping) = &term_definition.iri_mapping {
-                let iri_mapping = iri_mapping.as_ref()?;
-                // 4)
-                if is_keyword(iri_mapping) {
-                    return Some(iri_mapping.clone());
-                }
-                // 5)
-                if vocab {
-                    return Some(iri_mapping.clone());
-                }
-            }
+        // 4) and 5)
+        if let Some(iri_mapping) = active_context
+            .term_definitions
+            .get(&value)
+            .and_then(|term| term.iri_mapping.as_ref())
+            .filter(|iri_mapping| vocab || iri_mapping.as_deref().is_some_and(is_keyword))
+        {
+            return iri_mapping.clone();
         }
         // 6.1)
         if let Some((prefix, suffix)) = value.split_once(':') {
@@ -1416,7 +1424,7 @@ impl JsonLdContextProcessor {
                 JsonLdErrorCode::InvalidRemoteContext,
             ));
         };
-        let document_url = Iri::parse(context_document.document_url).ok();
+        let document_url = Iri::parse(context_document.document_url.into()).ok();
         remote_context_cache.insert(url, (document_url.clone(), loaded_context.clone()));
         Ok((document_url, loaded_context))
     }
@@ -1503,12 +1511,7 @@ pub fn is_keyword(value: &str) -> bool {
 }
 
 fn json_slice_to_node(data: &[u8]) -> Result<JsonNode, JsonSyntaxError> {
-    let mut parser = SliceJsonParser::new(data);
-    json_node_from_events(std::iter::from_fn(|| match parser.parse_next() {
-        Ok(JsonEvent::Eof) => None,
-        Ok(event) => Some(Ok(event)),
-        Err(e) => Some(Err(e)),
-    }))
+    json_node_from_events(SliceJsonParser::new(data))
 }
 
 enum BuildingObjectOrArrayNode {
@@ -1558,7 +1561,6 @@ pub fn json_node_from_events<'a>(
                 }
                 None
             }
-            JsonEvent::Eof => unreachable!(),
         } {
             return Ok(result);
         }

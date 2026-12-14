@@ -216,6 +216,19 @@ where
             })
         }
         Expression::FunctionCall(function, parameters) => {
+            if let Some(function) = context.custom_functions().get(function).cloned() {
+                let args = parameters
+                    .iter()
+                    .map(|e| build_expression_evaluator(e, context))
+                    .collect::<Result<Vec<_>, _>>()?;
+                return Ok(Rc::new(move |tuple| {
+                    let mut values = Vec::with_capacity(args.len());
+                    for evaluator in &args {
+                        values.push(try_or_ok!(evaluator(tuple)?).into());
+                    }
+                    Ok(function(&values).map(Into::into))
+                }));
+            }
             if *function == sparql::LOGICAL_NOT {
                 let [e] = extract_parameters(function, parameters)?;
                 let e = build_expression_evaluator(e, context)?;
@@ -657,19 +670,6 @@ where
                         }
                         _ => return Ok(None),
                     }))
-                }));
-            }
-            if let Some(function) = context.custom_functions().get(function).cloned() {
-                let args = parameters
-                    .iter()
-                    .map(|e| build_expression_evaluator(e, context))
-                    .collect::<Result<Vec<_>, _>>()?;
-                return Ok(Rc::new(move |tuple| {
-                    let mut values = Vec::with_capacity(args.len());
-                    for evaluator in &args {
-                        values.push(try_or_ok!(evaluator(tuple)?).into());
-                    }
-                    Ok(function(&values).map(Into::into))
                 }));
             }
             if *function == sparql::STR {
@@ -1516,7 +1516,7 @@ where
                     };
                     Ok(Some(
                         Term::from(try_or_ok!(
-                            Literal::new_language_tagged_literal(value, language).ok()
+                            Literal::new_language_tagged(value, language).ok()
                         ))
                         .into(),
                     ))
@@ -1548,10 +1548,8 @@ where
                     };
                     Ok(Some(
                         Term::from(try_or_ok!(
-                            Literal::new_directional_language_tagged_literal(
-                                value, language, direction,
-                            )
-                            .ok()
+                            Literal::new_directional_language_tagged(value, language, direction,)
+                                .ok()
                         ))
                         .into(),
                     ))
@@ -1569,9 +1567,9 @@ where
                     let ExpressionTerm::NamedNode(datatype) = try_or_ok!(datatype(tuple)?) else {
                         return Ok(None);
                     };
-                    Ok(Some(
-                        Term::from(Literal::new_typed_literal(value, datatype)).into(),
-                    ))
+                    Ok(Literal::new_typed(value, datatype)
+                        .ok()
+                        .map(|literal| Term::from(literal).into()))
                 }));
             }
             if *function == sparql::IS_IRI || *function == sparql::IS_URI {
@@ -2477,11 +2475,20 @@ fn triple_equals(a: &ExpressionTriple, b: &ExpressionTriple) -> Option<bool> {
 }
 
 /// Comparison for <, >, <= and >= operators
-pub(crate) fn partial_cmp(a: &ExpressionTerm, b: &ExpressionTerm) -> Option<Ordering> {
+///
+/// Must be a sub order of the one used for ORDER BY
+fn partial_cmp(a: &ExpressionTerm, b: &ExpressionTerm) -> Option<Ordering> {
     if a == b {
         return Some(Ordering::Equal);
     }
     match a {
+        ExpressionTerm::BooleanLiteral(a) => {
+            if let ExpressionTerm::BooleanLiteral(b) = b {
+                a.partial_cmp(b)
+            } else {
+                None
+            }
+        }
         ExpressionTerm::StringLiteral(a) => {
             if let ExpressionTerm::StringLiteral(b) = b {
                 a.partial_cmp(b)

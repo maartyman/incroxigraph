@@ -1364,7 +1364,6 @@ dependencies = [
 name = "incroxigraph-oxrdf"
 version = "0.0.2"
 dependencies = [
- "hex",
  "incroxigraph-oxsdatatypes",
  "oxilangtag",
  "oxiri",
@@ -1372,6 +1371,16 @@ dependencies = [
  "rand",
  "serde",
  "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "incroxigraph-oxrdfcanon"
+version = "0.0.2"
+dependencies = [
+ "hex",
+ "incroxigraph-oxrdf",
+ "oxstr",
  "sha2",
  "thiserror 2.0.21",
 ]
@@ -1618,9 +1627,9 @@ dependencies = [
 
 [[package]]
 name = "json-event-parser"
-version = "0.2.3"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "574b0cd5e90ee2ba03a66d0611fc9a09c9a0c28b2ecc2dc8a181dd31a53ca5d7"
+checksum = "a121688e494b9dce01de697297fba5cf6ef2324d76cd052125dfe5c01839d094"
 dependencies = [
  "tokio",
 ]
@@ -1924,6 +1933,7 @@ dependencies = [
  "incroxigraph",
  "incroxigraph-oxjsonld",
  "incroxigraph-oxrdf",
+ "incroxigraph-oxrdfcanon",
  "incroxigraph-oxttl",
  "incroxigraph-spareval",
  "incroxigraph-spargebra",
@@ -2112,6 +2122,7 @@ name = "pyincroxigraph"
 version = "0.0.2"
 dependencies = [
  "incroxigraph",
+ "incroxigraph-oxrdfcanon",
  "oxstr",
  "pyo3",
 ]
@@ -3211,9 +3222,9 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 
 [[package]]
 name = "wkt"
-version = "0.14.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "efb2b923ccc882312e559ffaa832a055ba9d1ac0cc8e86b3e25453247e4b81d7"
+checksum = "c9ea54d13e287a50e6e6535389106d309fdbdc491a33a1b570260c4ee7f5b61b"
 dependencies = [
  "geo-traits",
  "geo-types",

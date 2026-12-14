@@ -7,7 +7,7 @@ use js_sys::{Array, Map, Object, Reflect};
 use oxigraph::model::Variable;
 use oxigraph::sparql::{
     DeltaKind, IncrementalQueryResults, QueryEvaluationError, QueryResults, QueryResultsDelta,
-    QuerySolutionIter, QueryTripleIter, StoreIncrementalQueryDeltasState,
+    QuerySolution, QuerySolutionIter, QueryTripleIter, StoreIncrementalQueryDeltasState,
     StoreIncrementalQueryResultsState,
 };
 use std::io;
@@ -68,7 +68,12 @@ impl JsIncrementalQueryResults {
                 IncrementalQueryResults::Solutions(rows) => {
                     let variables = variables.unwrap_or_default();
                     let rows: Vec<_> = rows
-                        .map(|row| (Arc::clone(&variables), row.values().to_vec()).into())
+                        .map(|row| {
+                            QuerySolution::new_unchecked(
+                                Arc::clone(&variables),
+                                row.values().to_vec(),
+                            )
+                        })
                         .collect();
                     QueryResults::Solutions(QuerySolutionIter::new(
                         variables,

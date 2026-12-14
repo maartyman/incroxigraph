@@ -542,7 +542,7 @@ fn incremental_sum_avg_track_additions_deletions_and_duplicates() -> Result<(), 
                     Quad::new(
                         NamedNode::new_unchecked(format!("urn:person:{index}")),
                         NamedNode::new_unchecked("urn:value"),
-                        Literal::new_typed_literal(value.to_string(), datatype.clone()),
+                        Literal::new_typed_unchecked(value.to_string(), datatype.clone()),
                         GraphName::DefaultGraph,
                     )
                 })
@@ -590,12 +590,15 @@ fn incremental_sum_avg_promote_and_demote_result_types() -> Result<(), Box<dyn E
         .execute_incremental_results()?;
     let values = [
         incremental_test_quad("urn:integer", Literal::from(2)),
-        incremental_test_quad("urn:decimal", Literal::new_typed_literal("2", xsd::DECIMAL)),
-        incremental_test_quad("urn:float", Literal::new_typed_literal("2", xsd::FLOAT)),
-        incremental_test_quad("urn:double", Literal::new_typed_literal("2", xsd::DOUBLE)),
+        incremental_test_quad(
+            "urn:decimal",
+            Literal::new_typed_unchecked("2", xsd::DECIMAL),
+        ),
+        incremental_test_quad("urn:float", Literal::new_typed_unchecked("2", xsd::FLOAT)),
+        incremental_test_quad("urn:double", Literal::new_typed_unchecked("2", xsd::DOUBLE)),
         incremental_test_quad(
             "urn:double-duplicate",
-            Literal::new_typed_literal("2", xsd::DOUBLE),
+            Literal::new_typed_unchecked("2", xsd::DOUBLE),
         ),
     ];
     assert_numeric_aggregate_snapshot(&store, &mut state, &query)?;
@@ -623,7 +626,7 @@ fn incremental_sum_avg_preserve_exact_totals_after_float_deletion() -> Result<()
             .map(|(index, number)| {
                 incremental_test_quad(
                     ["urn:first", "urn:second", "urn:duplicate"][index],
-                    Literal::new_typed_literal(number, datatype.clone()),
+                    Literal::new_typed_unchecked(number, datatype.clone()),
                 )
             })
             .collect::<Vec<_>>();
@@ -679,7 +682,7 @@ fn incremental_sum_avg_preserve_duplicates_after_large_float_deletions()
             .map(|(index, value)| {
                 incremental_test_quad(
                     ["urn:large", "urn:small", "urn:negative", "urn:duplicate"][index],
-                    Literal::new_typed_literal(value, datatype.clone()),
+                    Literal::new_typed_unchecked(value, datatype.clone()),
                 )
             })
             .collect::<Vec<_>>();
@@ -710,7 +713,7 @@ fn incremental_sum_avg_do_not_drift_after_repeated_float_updates() -> Result<(),
         let query = format!("SELECT {NUMERIC_AGGREGATE_PROJECTION} WHERE {{ ?s ?p ?value }}");
         store.insert(incremental_test_quad(
             "urn:small",
-            Literal::new_typed_literal("0.1", datatype.clone()),
+            Literal::new_typed_unchecked("0.1", datatype.clone()),
         ))?;
         let mut state = SparqlEvaluator::new()
             .parse_query(&query)?
@@ -720,7 +723,7 @@ fn incremental_sum_avg_do_not_drift_after_repeated_float_updates() -> Result<(),
         for large in ["1e16", "1e20", "-1e20", "-1e16"] {
             let value = incremental_test_quad(
                 "urn:large",
-                Literal::new_typed_literal(large, datatype.clone()),
+                Literal::new_typed_unchecked(large, datatype.clone()),
             );
             store.insert(value.clone())?;
             let IncrementalQueryResults::Solutions(rows) = state.results()? else {
@@ -962,7 +965,7 @@ fn incremental_sample_selects_a_bound_value_per_group() -> Result<(), Box<dyn Er
                 assert!(
                     [
                         Term::from(NamedNode::new("urn:a")?),
-                        Term::from(Literal::new_language_tagged_literal("a", "en")?),
+                        Term::from(Literal::new_language_tagged("a", "en")?),
                     ]
                     .iter()
                     .any(|value| row.get(variable) == Some(value))
@@ -1177,7 +1180,7 @@ fn incremental_group_concat_tracks_groups_duplicates_and_deletions() -> Result<(
                 Literal::from("a"),
                 Literal::from("b"),
                 Literal::from("a"),
-                Literal::new_language_tagged_literal("a", "en")?,
+                Literal::new_language_tagged("a", "en")?,
                 Literal::from(1),
             ]
             .into_iter()
@@ -1772,38 +1775,38 @@ fn quads(graph_name: impl Into<GraphName>) -> Vec<Quad> {
         Quad::new(
             paris.clone(),
             name.clone(),
-            Literal::new_language_tagged_literal_unchecked("Paris", "fr"),
+            Literal::new_language_tagged_unchecked("Paris", "fr"),
             graph_name.clone(),
         ),
         Quad::new(
             paris.clone(),
             name,
-            Literal::new_language_tagged_literal_unchecked("la ville lumi\u{E8}re", "fr"),
+            Literal::new_language_tagged_unchecked("la ville lumi\u{E8}re", "fr"),
             graph_name.clone(),
         ),
         Quad::new(paris.clone(), country, france, graph_name.clone()),
         Quad::new(
             paris.clone(),
             population,
-            Literal::new_typed_literal("2000000", xsd::INTEGER),
+            Literal::new_typed_unchecked("2000000", xsd::INTEGER),
             graph_name.clone(),
         ),
         Quad::new(
             paris.clone(),
             start_date,
-            Literal::new_typed_literal("-300", xsd::G_YEAR),
+            Literal::new_typed_unchecked("-300", xsd::G_YEAR),
             graph_name.clone(),
         ),
         Quad::new(
             paris.clone(),
             url,
-            Literal::new_typed_literal("https://www.paris.fr/", xsd::ANY_URI),
+            Literal::new_typed_unchecked("https://www.paris.fr/", xsd::ANY_URI),
             graph_name.clone(),
         ),
         Quad::new(
             paris.clone(),
             postal_code,
-            Literal::new_simple_literal("75001"),
+            Literal::from("75001"),
             graph_name,
         ),
     ]
@@ -2460,5 +2463,99 @@ fn test_snapshot_is_pinned_to_one_state() -> Result<(), Box<dyn Error>> {
             .count(),
         1
     );
+    Ok(())
+}
+
+fn insert_count_quads_for_pattern_data(store: &Store) -> Result<(), Box<dyn Error>> {
+    let s = NamedNode::new("http://example.com/s")?;
+    let s2 = NamedNode::new("http://example.com/s2")?;
+    let p = NamedNode::new("http://example.com/p")?;
+    let o = NamedNode::new("http://example.com/o")?;
+    let g = NamedNode::new("http://example.com/g")?;
+    // The same triple in the default graph and in a named graph.
+    store.insert(Quad::new(
+        s.clone(),
+        p.clone(),
+        o.clone(),
+        GraphName::DefaultGraph,
+    ))?;
+    store.insert(Quad::new(s.clone(), p.clone(), o.clone(), g.clone()))?;
+    store.insert(Quad::new(s2, p.clone(), o, g.clone()))?;
+    store.insert(Quad::new(s, p, Literal::from("o2"), g))?;
+    Ok(())
+}
+
+/// `count_quads_for_pattern` must return exactly what `quads_for_pattern` yields,
+/// for every combination of bound, unbound and unmatched components.
+fn assert_count_quads_for_pattern_matches_iteration(store: &Store) -> Result<(), Box<dyn Error>> {
+    let missing = NamedNode::new("http://example.com/missing")?;
+    let subjects = [
+        None,
+        Some(NamedOrBlankNode::from(NamedNode::new(
+            "http://example.com/s",
+        )?)),
+        Some(NamedOrBlankNode::from(NamedNode::new(
+            "http://example.com/s2",
+        )?)),
+        Some(NamedOrBlankNode::from(missing.clone())),
+    ];
+    let predicates = [
+        None,
+        Some(NamedNode::new("http://example.com/p")?),
+        Some(missing.clone()),
+    ];
+    let objects = [
+        None,
+        Some(Term::from(NamedNode::new("http://example.com/o")?)),
+        Some(Term::from(Literal::from("o2"))),
+        Some(Term::from(missing.clone())),
+    ];
+    let graph_names = [
+        None,
+        Some(GraphName::DefaultGraph),
+        Some(GraphName::from(NamedNode::new("http://example.com/g")?)),
+        Some(GraphName::from(missing)),
+    ];
+
+    for subject in &subjects {
+        for predicate in &predicates {
+            for object in &objects {
+                for graph_name in &graph_names {
+                    let subject = subject.as_ref();
+                    let predicate = predicate.as_ref();
+                    let object = object.as_ref();
+                    let graph_name = graph_name.as_ref();
+                    assert_eq!(
+                        store.count_quads_for_pattern(subject, predicate, object, graph_name)?,
+                        store
+                            .quads_for_pattern(subject, predicate, object, graph_name)
+                            .collect::<Result<Vec<_>, _>>()?
+                            .len(),
+                        "pattern ({subject:?}, {predicate:?}, {object:?}, {graph_name:?})"
+                    );
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn test_count_quads_for_pattern() -> Result<(), Box<dyn Error>> {
+    let store = Store::new()?;
+    insert_count_quads_for_pattern_data(&store)?;
+    assert_eq!(store.count_quads_for_pattern(None, None, None, None)?, 4);
+    assert_count_quads_for_pattern_matches_iteration(&store)?;
+    Ok(())
+}
+
+#[test]
+#[cfg(all(not(target_family = "wasm"), feature = "rocksdb"))]
+fn test_count_quads_for_pattern_on_disk() -> Result<(), Box<dyn Error>> {
+    let dir = TempDir::new()?;
+    let store = Store::open(&dir)?;
+    insert_count_quads_for_pattern_data(&store)?;
+    assert_eq!(store.count_quads_for_pattern(None, None, None, None)?, 4);
+    assert_count_quads_for_pattern_matches_iteration(&store)?;
     Ok(())
 }

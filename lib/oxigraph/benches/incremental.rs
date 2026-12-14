@@ -79,11 +79,7 @@ fn person_quads(i: usize, known_range: usize) -> Vec<Quad> {
             ex("id"),
             Literal::from(i64::try_from(i).unwrap()),
         ),
-        quad(
-            p.clone(),
-            ex("name"),
-            Literal::new_simple_literal(format!("Person {i}")),
-        ),
+        quad(p.clone(), ex("name"), Literal::from(format!("Person {i}"))),
         quad(
             p.clone(),
             ex("age"),
@@ -97,7 +93,7 @@ fn person_quads(i: usize, known_range: usize) -> Vec<Quad> {
         quads.push(quad(
             p.clone(),
             ex("email"),
-            Literal::new_simple_literal(format!("person{i}@example.com")),
+            Literal::from(format!("person{i}@example.com")),
         ));
     }
     if i.is_multiple_of(4) {

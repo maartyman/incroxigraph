@@ -670,15 +670,19 @@ fn do_convert<R: Read, W: Write>(
         .for_reader(reader)
         .with_document_loader(DocumentLoader::new().with_file_support());
     let first = parser.next(); // We read the first element to get prefixes and the base IRI
-    if let Some(base_iri) = to_base.or_else(|| parser.base_iri()) {
+    if let Some(base_iri) = to_base {
         serializer = serializer
             .with_base_iri(base_iri)
             .with_context(|| format!("Invalid base IRI: {base_iri}"))?;
+    } else if let Some(base_iri) = parser.base_iri() {
+        if let Ok(configured) = serializer.clone().with_base_iri(base_iri) {
+            serializer = configured;
+        }
     }
     for (prefix_name, prefix_iri) in parser.prefixes() {
-        serializer = serializer
-            .with_prefix(prefix_name, prefix_iri)
-            .with_context(|| format!("Invalid IRI for prefix {prefix_name}: {prefix_iri}"))?;
+        if let Ok(configured) = serializer.clone().with_prefix(prefix_name, prefix_iri) {
+            serializer = configured;
+        }
     }
     let mut serializer = serializer.for_writer(writer);
     for quad_result in first.into_iter().chain(parser) {
@@ -1679,16 +1683,25 @@ impl From<NamedGraphName> for GraphName {
 }
 
 fn rdf_content_negotiation(request: &Request<Body>) -> Result<RdfFormat, HttpError> {
+    let json_ld_format = RdfSerializer::from_format(RdfFormat::JsonLd {
+        profile: JsonLdProfileSet::empty(),
+    })
+    .format();
     content_negotiation(
         request,
-        RdfFormat::from_media_type,
+        |media_type| {
+            let format = RdfFormat::from_media_type(media_type)?;
+            Some(if let RdfFormat::JsonLd { .. } = format {
+                json_ld_format
+            } else {
+                format
+            })
+        },
         RdfFormat::NQuads,
         &[
             RdfFormat::NQuads,
             RdfFormat::TriG,
-            RdfFormat::JsonLd {
-                profile: JsonLdProfileSet::empty(),
-            },
+            json_ld_format,
             RdfFormat::Turtle,
             RdfFormat::NTriples,
             RdfFormat::RdfXml,
@@ -1729,12 +1742,12 @@ fn query_results_content_negotiation(
     )
 }
 
-fn content_negotiation<F: Copy + Eq>(
+fn content_negotiation<F: Copy + Eq, M: AsRef<str>>(
     request: &Request<Body>,
     parse: impl Fn(&str) -> Option<F>,
     default: F,
     supported: &[F],
-    media_type: impl Fn(F) -> &'static str,
+    media_type: impl Fn(F) -> M,
     example: &str,
 ) -> Result<F, HttpError> {
     let header = request
@@ -1780,13 +1793,9 @@ fn content_negotiation<F: Copy + Eq>(
         } else {
             (parse(possible), 2)
         };
-        if let Some(format) = format {
-            if !candidates.iter().any(|(candidate, _)| *candidate == format) {
-                candidates.push((format, ((0, 0), 0.)));
-            }
-        }
         for (candidate, candidate_score) in &mut candidates {
             let candidate_media_type = media_type(*candidate);
+            let candidate_media_type = candidate_media_type.as_ref();
             let candidate_base = candidate_media_type.split_once('/').unwrap().0;
             if format == Some(*candidate)
                 || (possible_sub == "*"
@@ -1885,7 +1894,7 @@ fn service_description_response(
         sparql_evaluator,
     );
     Response::builder()
-        .header(CONTENT_TYPE, format.media_type())
+        .header(CONTENT_TYPE, format.media_type().as_ref())
         .body(description.into())
         .map_err(internal_server_error)
 }
@@ -2034,7 +2043,7 @@ impl<O: 'static, U: (Fn(O) -> io::Result<Option<O>>) + 'static> ReadForWrite<O, 
     fn build_response(
         initial_state_builder: impl FnOnce(ReadForWriteWriter) -> io::Result<O>,
         add_more_data: U,
-        content_type: &'static str,
+        content_type: impl AsRef<str>,
     ) -> Result<Response<Body>, HttpError> {
         let buffer = Rc::new(RefCell::new(Vec::new()));
         let state = initial_state_builder(ReadForWriteWriter {
@@ -2042,7 +2051,7 @@ impl<O: 'static, U: (Fn(O) -> io::Result<Option<O>>) + 'static> ReadForWrite<O, 
         })
         .map_err(internal_server_error)?;
         Response::builder()
-            .header(CONTENT_TYPE, content_type)
+            .header(CONTENT_TYPE, content_type.as_ref())
             .body(Body::from_read(Self {
                 buffer,
                 position: 0,
@@ -2683,6 +2692,31 @@ mod tests {
     }
 
     #[test]
+    fn cli_convert_skips_incompatible_prefixes() {
+        cli_command()
+            .arg("convert")
+            .arg("--from-format")
+            .arg("rdf")
+            .arg("--to-format")
+            .arg("ttl")
+            .write_stdin(
+                r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+                            xmlns:_ex="http://example.org/"
+                            xmlns:ex="http://example.com/">
+                     <rdf:Description rdf:about="http://example.com/s">
+                       <_ex:p rdf:resource="http://example.com/o"/>
+                     </rdf:Description>
+                   </rdf:RDF>"#,
+            )
+            .assert()
+            .success()
+            .stdout(
+                predicate::str::contains("ex:s <http://example.org/p> ex:o .")
+                    .and(predicate::str::contains("_ex:").not()),
+            );
+    }
+
+    #[test]
     fn cli_convert_from_default_graph_to_named_graph() {
         cli_command()
             .arg("convert")
@@ -2905,19 +2939,35 @@ mod tests {
 
     #[test]
     fn get_query_description_accept_json_ld_profile() -> Result<()> {
+        let server = ServerTest::new()?;
         let request = Request::builder()
             .uri("http://localhost/query")
             .header(
                 ACCEPT,
-                "application/ld+json;profile=http://www.w3.org/ns/json-ld#streaming",
+                r#"application/ld+json;profile="http://www.w3.org/ns/json-ld#streaming""#,
             )
             .body(())?;
+        let response = server.exec(request);
+        assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
-            ServerTest::new()?.exec(request).headers().get(CONTENT_TYPE),
-            Some(&HeaderValue::from_static(
-                "application/ld+json;profile=http://www.w3.org/ns/json-ld#streaming"
-            ))
+            response
+                .headers()
+                .get(CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok()),
+            Some(r#"application/ld+json;profile="http://www.w3.org/ns/json-ld#streaming""#)
         );
+        Ok(())
+    }
+
+    #[test]
+    fn get_query_description_accept_unsupported_json_ld_profile() -> Result<()> {
+        let server = ServerTest::new()?;
+        let context = r#"application/ld+json;profile="http://www.w3.org/ns/json-ld#context""#;
+        let request = Request::builder()
+            .uri("http://localhost/query")
+            .header(ACCEPT, context)
+            .body(())?;
+        server.test_status(request, StatusCode::NOT_ACCEPTABLE)?;
         Ok(())
     }
 

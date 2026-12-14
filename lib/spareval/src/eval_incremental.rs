@@ -1178,7 +1178,7 @@ impl<'a, D: IncrementalQueryableDataset<'a>> IncrementalSelectDriver<'a, D> {
                 }
                 Ok(IncrementalDriverState::Item(Delta::with_kind(
                     kind,
-                    (Arc::clone(&self.variables), result).into(),
+                    QuerySolution::new_unchecked(Arc::clone(&self.variables), result),
                 )))
             }
             Some(Ok(StreamingItem::Pending)) => Ok(IncrementalDriverState::Pending),

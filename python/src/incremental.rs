@@ -222,7 +222,9 @@ impl UngilResultsState {
             IncrementalQueryResults::Solutions(rows) => {
                 let variables = variables.unwrap_or_default();
                 let rows = rows
-                    .map(|row| (Arc::clone(&variables), row.values().to_vec()).into())
+                    .map(|row| {
+                        QuerySolution::new_unchecked(Arc::clone(&variables), row.values().to_vec())
+                    })
                     .collect();
                 OwnedSnapshot::Solutions { variables, rows }
             }

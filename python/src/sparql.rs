@@ -214,11 +214,10 @@ pub struct PyQuerySolution {
 impl Clone for PyQuerySolution {
     fn clone(&self) -> Self {
         Self {
-            inner: (
+            inner: QuerySolution::new_unchecked(
                 Arc::<[Variable]>::from(self.inner.variables()),
                 self.inner.values().to_vec(),
-            )
-                .into(),
+            ),
         }
     }
 }
@@ -238,7 +237,7 @@ impl PyQuerySolution {
             buffer.push(' ');
             buffer.push_str(k.as_str());
             buffer.push('=');
-            term_repr(v.as_ref(), &mut buffer)
+            term_repr(v, &mut buffer)
         }
         buffer.push('>');
         buffer

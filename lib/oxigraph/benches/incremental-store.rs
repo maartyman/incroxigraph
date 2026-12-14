@@ -15,7 +15,7 @@ use incroxigraph::store::Store;
 use oxhttp::model::{Request, Uri};
 use spareval::IncrementalQueryableDataset;
 use spargebra::algebra::QueryExpression;
-use spargebra::update::GraphUpdateOperation;
+use spargebra::update::UpdateOperation;
 use spargebra::{Query, Update};
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -90,7 +90,7 @@ fn read_published_bsbm_snapshot(data_size: usize) -> Vec<u8> {
             continue;
         }
         for operation in Update::from_str(&record[2]).unwrap().operations {
-            if let GraphUpdateOperation::InsertData(insert) = operation {
+            if let UpdateOperation::InsertData(insert) = operation {
                 for quad in insert.data {
                     assert_eq!(
                         quad.graph_name,

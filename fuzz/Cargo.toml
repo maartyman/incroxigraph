@@ -20,6 +20,7 @@ oxigraph = { package = "incroxigraph", path = "../lib/oxigraph", default-feature
 oxjsonld.path = "../lib/oxjsonld"
 oxjsonld.package = "incroxigraph-oxjsonld"
 oxrdf.path = "../lib/oxrdf"
+oxrdfcanon = { package = "incroxigraph-oxrdfcanon", path = "../lib/oxrdfcanon", features = ["rdf-12"] }
 oxrdf.package = "incroxigraph-oxrdf"
 oxrdfxml.path = "../lib/oxrdfxml"
 oxrdfxml.package = "incroxigraph-oxrdfxml"
